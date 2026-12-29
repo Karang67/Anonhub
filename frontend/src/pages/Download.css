@@ -1,0 +1,249 @@
+/* =========================================================
+   DOWNLOAD APK PAGE — MINIMAL GLASSMORPHISM
+   ========================================================= */
+
+.download-glass-page {
+  --dl-bg: rgba(255, 255, 255, 0.62);
+  --dl-border: rgba(15, 23, 42, 0.08);
+  --dl-shadow: 0 12px 36px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --dl-pill-bg: rgba(255, 255, 255, 0.55);
+
+  position: relative;
+  min-height: calc(100vh - var(--header-height, 70px) - 70px);
+  padding: 56px 20px 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+  isolation: isolate;
+}
+
+html[data-theme="dark"] .download-glass-page,
+html[data-theme="dracula"] .download-glass-page,
+html[data-theme="cyberpunk"] .download-glass-page,
+html[data-theme="ocean"] .download-glass-page,
+html[data-theme="midnight"] .download-glass-page {
+  --dl-bg: rgba(255, 255, 255, 0.045);
+  --dl-border: rgba(255, 255, 255, 0.10);
+  --dl-shadow: 0 16px 42px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --dl-pill-bg: rgba(255, 255, 255, 0.06);
+}
+
+.download-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.download-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.2;
+}
+
+.orb-a {
+  width: 440px;
+  height: 440px;
+  top: -100px;
+  left: -100px;
+  background: var(--primary-color);
+}
+
+.orb-b {
+  width: 420px;
+  height: 420px;
+  bottom: -100px;
+  right: -100px;
+  background: var(--secondary-color);
+}
+
+.download-container {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.download-card,
+.download-steps-card {
+  background: var(--dl-bg);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--dl-border);
+  box-shadow: var(--dl-shadow);
+  border-radius: 22px;
+}
+
+.download-card {
+  padding: 40px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.download-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--dl-pill-bg);
+  border: 1px solid var(--dl-border);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--primary-color);
+}
+
+.download-title {
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text-color);
+}
+
+.download-subtitle {
+  margin: 0;
+  max-width: 440px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.download-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  width: 100%;
+}
+
+.download-primary-btn,
+.download-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease;
+}
+
+.download-primary-btn {
+  background: var(--primary-color);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .download-primary-btn,
+html[data-theme="cyberpunk"] .download-primary-btn,
+html[data-theme="midnight"] .download-primary-btn {
+  color: #0b0f19;
+}
+
+.download-secondary-btn {
+  background: var(--dl-pill-bg);
+  color: var(--text-color);
+  border: 1px solid var(--dl-border);
+}
+
+.download-primary-btn:hover,
+.download-secondary-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.download-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.download-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.download-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.5;
+}
+
+.download-steps-card {
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.download-steps-card h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.download-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.download-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.download-steps li svg {
+  color: var(--primary-color);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.download-steps code {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--dl-pill-bg);
+  border: 1px solid var(--dl-border);
+  color: var(--text-color);
+}
+
+@media (max-width: 520px) {
+  .download-card {
+    padding: 32px 20px;
+  }
+
+  .download-primary-btn,
+  .download-secondary-btn {
+    width: 100%;
+  }
+
+  .download-steps-card {
+    padding: 22px 20px;
+  }
+}

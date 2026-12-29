@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown, MessageSquare, FolderKanban, FileText, Code2, Monitor, Video, Info, HelpCircle, Home, Book, Palette, Globe } from 'lucide-react';
+import { Menu, X, ChevronDown, MessageSquare, FolderKanban, FileText, Code2, Monitor, Video, Info, HelpCircle, Home, Book, Palette, Globe, Download } from 'lucide-react';
 import PWAInstallPrompt from './PWAInstallPrompt';
 import OmniRoomSearchModal from './OmniRoomSearchModal';
 import { useFeatureAccess } from '../context/FeatureAccessContext';
@@ -49,6 +49,7 @@ const NAV_ITEMS = [
       { label: 'About',            to: '/about',          icon: <Info size={14} />,        desc: 'About Trinetra' },
       { label: 'Help',             to: '/help',           icon: <HelpCircle size={14} />,  desc: 'FAQ & documentation' },
       { label: 'Guide',            to: '/guide',          icon: <Book size={14} />,         desc: 'Complete user guide' },
+      { label: 'Download App',     to: '/download',       icon: <Download size={14} />,     desc: 'Get the Android APK' },
     ],
   },
 ];

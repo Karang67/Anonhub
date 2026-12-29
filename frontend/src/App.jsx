@@ -29,6 +29,7 @@ const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const AdminFeatureManager = lazy(() => import('./pages/AdminFeatureManager'));
 const Guide = lazy(() => import('./pages/Guide'));
 const GlobalChat = lazy(() => import('./pages/GlobalChat'));
+const DownloadPage = lazy(() => import('./pages/Download'));
 
 // Modern premium loading spinner component
 function LoadingSpinner() {
@@ -135,6 +136,8 @@ function AppContent() {
             <Route path="/help.html" element={<Help />} />
             <Route path="/guide" element={<Guide />} />
             <Route path="/guide.html" element={<Guide />} />
+            <Route path="/download" element={<DownloadPage />} />
+            <Route path="/download.html" element={<DownloadPage />} />
 
             {/* Dynamic Collaboration Routes */}
             <Route path="/global-chat" element={<FeatureRouteGuard feature="chat.global"><GlobalChat /></FeatureRouteGuard>} />
