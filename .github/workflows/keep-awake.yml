@@ -2,8 +2,8 @@ name: Keep Render Backend Awake
 
 on:
   schedule:
-    # Run every 12 minutes (safer buffer for GitHub Actions cron delay)
-    - cron: '*/12 * * * *'
+    # Run every 10 minutes (safe buffer before Render's 15-min spin-down)
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 jobs:

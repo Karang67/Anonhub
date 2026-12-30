@@ -255,4 +255,18 @@ process.on('uncaughtException', (err) => {
 
 server.listen(PORT, () => {
     log('info', `🚀 Trinetra server running on http://localhost:${PORT} [${process.env.NODE_ENV || 'development'}]`);
+
+    // Keep-alive self-ping for Render free tier (auto-uses RENDER_EXTERNAL_URL provided by Render)
+    const keepAliveBase = (process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+    if (keepAliveBase) {
+        const pingUrl = `${keepAliveBase}/api/health`;
+        const PING_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+        const timer = setInterval(() => {
+            fetch(pingUrl)
+                .then(res => log('debug', `[KEEP-ALIVE] ${pingUrl} -> ${res.status}`))
+                .catch(err => log('warn', `[KEEP-ALIVE] Ping failed: ${err.message}`));
+        }, PING_INTERVAL_MS);
+        timer.unref?.();
+        log('info', `[KEEP-ALIVE] Enabled — pinging ${pingUrl} every 10 minutes.`);
+    }
 });
