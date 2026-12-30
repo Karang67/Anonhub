@@ -1,12 +1,12 @@
 /* Admin Feature Management Dashboard Styles */
 
 .admin-fm-page {
-  padding: 24px 32px;
+  padding: 24px 32px 100px;
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
   font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
-  color: var(--text-color, #f1f5f9);
+  color: var(--text-color);
   min-height: calc(100vh - 80px);
 }
 
@@ -356,23 +356,25 @@
 }
 
 .fm-table th, .fm-table td {
-  padding: 10px 14px;
+  padding: 12px 14px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   font-size: 0.85rem;
 }
 
 .fm-table th {
-  background: rgba(0, 0, 0, 0.2);
-  color: var(--text-muted, #94a3b8);
+  background: var(--light-color, rgba(0, 0, 0, 0.04));
+  color: var(--text-color);
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  border-bottom: 1.5px solid var(--border-color);
 }
 
-.fm-row:hover {
-  background: rgba(255, 255, 255, 0.02);
+.fm-row:hover,
+.fm-matrix-table tbody tr:hover {
+  background: rgba(100, 116, 139, 0.06);
 }
 
 .fm-row.disabled-row {
@@ -380,25 +382,40 @@
 }
 
 .fm-row.maintenance-row {
-  background: rgba(245, 158, 11, 0.04);
+  background: rgba(245, 158, 11, 0.06);
 }
 
 .fm-feat-name {
   font-weight: 600;
-  color: var(--text-color, #f8fafc);
+  color: var(--text-color);
+  line-height: 1.3;
 }
 
 .fm-feat-desc {
   font-size: 0.75rem;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
 .fm-feat-key {
-  font-size: 0.75rem;
-  font-family: monospace;
-  background: rgba(0, 0, 0, 0.3);
-  padding: 2px 6px;
-  border-radius: 4px;
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-family: var(--font-mono, monospace);
+  background: rgba(100, 116, 139, 0.12);
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: var(--text-color);
+}
+
+html[data-theme="dark"] .fm-feat-key,
+html[data-theme="dracula"] .fm-feat-key,
+html[data-theme="cyberpunk"] .fm-feat-key,
+html[data-theme="ocean"] .fm-feat-key,
+html[data-theme="midnight"] .fm-feat-key {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
   color: #93c5fd;
 }
 
@@ -516,57 +533,103 @@ input:checked + .fm-slider:before {
 
 /* Matrix Table */
 .fm-matrix-note {
-  font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
-  margin-bottom: 12px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
 }
 
 .fm-matrix-table-wrap {
-  background: var(--card-bg, rgba(15, 23, 42, 0.7));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  border-radius: 12px;
+  background: var(--card-background);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  overflow: auto;
+}
+
+.fm-matrix-table th:first-child,
+.fm-matrix-table td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--card-background);
+  z-index: 2;
+  border-right: 1px solid var(--border-color);
+}
+
+.fm-matrix-table th:first-child {
+  background: var(--light-color);
+  z-index: 3;
 }
 
 .fm-matrix-role-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
 }
 
 .fm-matrix-role-sub {
-  font-size: 0.65rem;
-  color: var(--primary-color, #a93f55);
+  font-size: 0.66rem;
+  font-family: var(--font-mono, monospace);
+  color: var(--primary-color);
+  font-weight: 600;
 }
 
+/* Clean 2x2 grid prevents awkward 3 + 1 pill wrapping */
 .fm-perm-pills-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(60px, 1fr));
+  gap: 5px;
+  max-width: 148px;
+  margin: 0 auto;
 }
 
 .fm-perm-pill {
-  font-size: 0.65rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  padding: 2px 5px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
-  color: var(--text-muted, #64748b);
+  letter-spacing: 0.02em;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--light-color);
+  color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  text-align: center;
+}
+
+.fm-perm-pill:hover:not(:disabled) {
+  border-color: var(--text-muted);
+  color: var(--text-color);
 }
 
 .fm-perm-pill.active {
-  background: rgba(16, 185, 129, 0.15);
-  border-color: rgba(16, 185, 129, 0.35);
-  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #047857;
+}
+
+html[data-theme="dark"] .fm-perm-pill.active,
+html[data-theme="dracula"] .fm-perm-pill.active,
+html[data-theme="cyberpunk"] .fm-perm-pill.active,
+html[data-theme="ocean"] .fm-perm-pill.active,
+html[data-theme="midnight"] .fm-perm-pill.active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
 }
 
 .fm-perm-pill.locked {
-  opacity: 0.7;
   cursor: not-allowed;
+  background: rgba(59, 130, 246, 0.10);
+  border-color: rgba(59, 130, 246, 0.32);
+  color: #1d4ed8;
+}
+
+html[data-theme="dark"] .fm-perm-pill.locked,
+html[data-theme="dracula"] .fm-perm-pill.locked,
+html[data-theme="cyberpunk"] .fm-perm-pill.locked,
+html[data-theme="ocean"] .fm-perm-pill.locked,
+html[data-theme="midnight"] .fm-perm-pill.locked {
   background: rgba(59, 130, 246, 0.15);
   border-color: rgba(59, 130, 246, 0.35);
   color: #60a5fa;
