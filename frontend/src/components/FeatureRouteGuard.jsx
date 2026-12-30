@@ -40,12 +40,12 @@ export default function FeatureRouteGuard({
         fontFamily: 'var(--font-sans)'
       }}>
         <div style={{
-          background: 'var(--card-bg, #111827)',
-          border: '1px solid var(--border-color, rgba(255,255,255,0.1))',
+          background: 'var(--card-background, #ffffff)',
+          border: '1px solid var(--border-color, rgba(15,23,42,0.1))',
           borderRadius: '16px',
           padding: '40px 32px',
           maxWidth: '520px',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+          boxShadow: 'var(--shadow-lg, 0 20px 40px rgba(0,0,0,0.15))',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -56,7 +56,7 @@ export default function FeatureRouteGuard({
             height: '56px',
             borderRadius: '50%',
             background: 'rgba(245, 158, 11, 0.15)',
-            color: '#f59e0b',
+            color: '#d97706',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center'
@@ -64,11 +64,11 @@ export default function FeatureRouteGuard({
             <Wrench size={28} />
           </div>
 
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0, color: 'var(--text-color, #fff)' }}>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0, color: 'var(--text-color)' }}>
             Feature Under Maintenance
           </h2>
 
-          <p style={{ color: 'var(--text-muted, #94a3b8)', fontSize: '0.95rem', lineHeight: 1.5, margin: 0 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.5, margin: 0 }}>
             {status.maintenanceMessage}
           </p>
 
@@ -109,12 +109,12 @@ export default function FeatureRouteGuard({
         fontFamily: 'var(--font-sans)'
       }}>
         <div style={{
-          background: 'var(--card-bg, #111827)',
-          border: '1px solid var(--border-color, rgba(255,255,255,0.1))',
+          background: 'var(--card-background, #ffffff)',
+          border: '1px solid var(--border-color, rgba(15,23,42,0.1))',
           borderRadius: '16px',
           padding: '40px 32px',
           maxWidth: '520px',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+          boxShadow: 'var(--shadow-lg, 0 20px 40px rgba(0,0,0,0.15))',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -125,7 +125,7 @@ export default function FeatureRouteGuard({
             height: '56px',
             borderRadius: '50%',
             background: 'rgba(239, 68, 68, 0.15)',
-            color: '#ef4444',
+            color: '#dc2626',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center'
@@ -133,11 +133,11 @@ export default function FeatureRouteGuard({
             <ShieldAlert size={28} />
           </div>
 
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0, color: 'var(--text-color, #fff)' }}>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0, color: 'var(--text-color)' }}>
             Feature Unavailable
           </h2>
 
-          <p style={{ color: 'var(--text-muted, #94a3b8)', fontSize: '0.95rem', lineHeight: 1.5, margin: 0 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.5, margin: 0 }}>
             The requested feature (<code>{feature}</code>) is currently disabled or restricted for your device/role.
           </p>
 

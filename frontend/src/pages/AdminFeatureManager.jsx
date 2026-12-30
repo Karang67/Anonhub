@@ -82,7 +82,7 @@ export default function AdminFeatureManager() {
         fetch(getApiUrl('/api/admin/audit-logs'), { credentials: 'include' })
       ]);
 
-      if (featRes.status === 403 || roleRes.status === 403) {
+      if (featRes.status === 401 || featRes.status === 403 || roleRes.status === 401 || roleRes.status === 403) {
         navigate('/admin/login');
         return;
       }
@@ -146,6 +146,14 @@ export default function AdminFeatureManager() {
         updated.devices = { ...updated.devices, [subField]: !updated.devices[subField] };
       } else {
         updated[field] = !updated[field];
+        // Keep enabled and status synchronized
+        if (field === 'enabled') {
+          if (!updated.enabled && updated.status !== 'maintenance') {
+            updated.status = 'disabled';
+          } else if (updated.enabled && updated.status === 'disabled') {
+            updated.status = 'active';
+          }
+        }
       }
 
       // Optimistic update
@@ -170,7 +178,11 @@ export default function AdminFeatureManager() {
   // Status Dropdown Change (active / disabled / maintenance)
   const handleStatusChange = async (feature, newStatus) => {
     try {
-      const updated = { ...feature, status: newStatus };
+      const updated = {
+        ...feature,
+        status: newStatus,
+        enabled: newStatus === 'disabled' ? false : (newStatus === 'active' ? true : feature.enabled)
+      };
       setFeatures(prev => prev.map(f => f.key === feature.key ? updated : f));
 
       const res = await fetch(getApiUrl(`/api/admin/features/${feature.key}`), {

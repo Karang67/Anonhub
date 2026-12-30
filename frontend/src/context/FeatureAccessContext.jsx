@@ -66,7 +66,7 @@ export function FeatureAccessProvider({ children }) {
   // Fetch feature config and role permissions from backend
   const fetchConfig = useCallback(async () => {
     try {
-      const res = await fetch(getApiUrl('/api/features/config'));
+      const res = await fetch(getApiUrl('/api/features/config'), { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         const nextFeatures = data.features || {};
@@ -195,7 +195,8 @@ export function FeatureAccessProvider({ children }) {
     const feat = features[key] || {};
     const enabled = isFeatureEnabled(key);
     const visible = isFeatureVisible(key);
-    const isMaintenance = feat.status === 'maintenance';
+    const parentFeat = feat.parentKey ? features[feat.parentKey.toLowerCase()] : null;
+    const isMaintenance = feat.status === 'maintenance' || (parentFeat && parentFeat.status === 'maintenance');
 
     return {
       key,
@@ -204,7 +205,7 @@ export function FeatureAccessProvider({ children }) {
       visible,
       status: feat.status || 'active',
       maintenance: isMaintenance,
-      maintenanceMessage: feat.maintenanceMessage || 'This feature is temporarily undergoing maintenance.',
+      maintenanceMessage: (feat.status === 'maintenance' ? feat.maintenanceMessage : parentFeat?.maintenanceMessage) || 'This feature is temporarily undergoing maintenance.',
       isDeviceAllowed: feat.devices ? (feat.devices[deviceType] !== false) : true
     };
   }, [features, isFeatureEnabled, isFeatureVisible, deviceType]);

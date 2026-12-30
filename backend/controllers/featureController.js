@@ -25,7 +25,7 @@ async function getPublicFeatureConfig(req, res) {
     try {
         const now = Date.now();
         if (cachedPublicConfig && now < cacheExpiry) {
-            res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+            res.setHeader('Cache-Control', 'no-store');
             return res.json(cachedPublicConfig);
         }
 
@@ -67,7 +67,7 @@ async function getPublicFeatureConfig(req, res) {
         };
         cacheExpiry = now + CACHE_TTL_MS;
 
-        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+        res.setHeader('Cache-Control', 'no-store');
         res.json(cachedPublicConfig);
     } catch (err) {
         log('error', 'Error fetching public feature config:', err);
@@ -168,9 +168,23 @@ async function updateFeatureAdmin(io) {
 
             if (updates.name !== undefined) feature.name = updates.name;
             if (updates.description !== undefined) feature.description = updates.description;
-            if (updates.enabled !== undefined) feature.enabled = Boolean(updates.enabled);
             if (updates.visible !== undefined) feature.visible = Boolean(updates.visible);
-            if (updates.status !== undefined) feature.status = updates.status;
+            if (updates.status !== undefined) {
+                feature.status = updates.status;
+                if (updates.status === 'disabled') {
+                    feature.enabled = false;
+                } else if (updates.status === 'active' && updates.enabled === undefined) {
+                    feature.enabled = true;
+                }
+            }
+            if (updates.enabled !== undefined) {
+                feature.enabled = Boolean(updates.enabled);
+                if (!feature.enabled && feature.status !== 'maintenance') {
+                    feature.status = 'disabled';
+                } else if (feature.enabled && feature.status === 'disabled' && updates.status === undefined) {
+                    feature.status = 'active';
+                }
+            }
             if (updates.maintenanceMessage !== undefined) feature.maintenanceMessage = updates.maintenanceMessage;
             if (updates.devices !== undefined) {
                 feature.devices = {
@@ -291,8 +305,9 @@ async function createRoleAdmin(req, res) {
             displayName: String(displayName).trim(),
             description: description || '',
             isSystem: false,
-            permissions: permissions || new Map()
+            permissions: (permissions && typeof permissions === 'object' && !Array.isArray(permissions)) ? permissions : {}
         });
+        newRole.markModified('permissions');
 
         await newRole.save();
 
@@ -335,7 +350,11 @@ async function updateRolePermissionsAdmin(io) {
 
             if (displayName) roleDoc.displayName = displayName;
             if (description !== undefined) roleDoc.description = description;
-            if (permissions) roleDoc.permissions = permissions;
+            if (permissions && typeof permissions === 'object') {
+                roleDoc.permissions = permissions;
+                // Required for Mongoose Schema.Types.Mixed so nested permission toggles persist
+                roleDoc.markModified('permissions');
+            }
 
             await roleDoc.save();
 
