@@ -397,32 +397,11 @@ const DEFAULT_FEATURES = [
 
 const DEFAULT_ROLES = [
     {
-        role: 'SUPER_ADMIN',
-        displayName: 'Super Administrator',
-        description: 'Complete system access, feature management, and role configuration',
-        isSystem: true,
-        allPermissions: true
-    },
-    {
         role: 'ADMIN',
         displayName: 'Administrator',
         description: 'Full workspace management and administrative oversight',
         isSystem: true,
         allPermissions: true
-    },
-    {
-        role: 'DEVELOPER',
-        displayName: 'Developer',
-        description: 'Full access to developer tools, code sandbox, and feature controls',
-        isSystem: true,
-        allPermissions: true
-    },
-    {
-        role: 'MANAGER',
-        displayName: 'Manager / Moderator',
-        description: 'Manage workspaces, projects, moderation, and team collaboration',
-        isSystem: true,
-        allowedActions: ['VIEW', 'USE', 'CREATE', 'UPDATE', 'SHARE', 'EXPORT']
     },
     {
         role: 'USER',
@@ -431,16 +410,10 @@ const DEFAULT_ROLES = [
         isSystem: true,
         allowedActions: ['VIEW', 'USE', 'CREATE', 'UPDATE', 'SHARE', 'EXPORT'],
         blockedModules: ['admin']
-    },
-    {
-        role: 'GUEST',
-        displayName: 'Guest / Anonymous',
-        description: 'Join rooms via shared link with instant drawing and viewing access',
-        isSystem: true,
-        allowedActions: ['VIEW', 'USE', 'SHARE'],
-        blockedModules: ['admin']
     }
 ];
+
+const UNUSED_ROLES_TO_PRUNE = ['SUPER_ADMIN', 'DEVELOPER', 'MANAGER', 'GUEST'];
 
 const UNUSED_FEATURES_TO_PRUNE = [
     'chat.audio_call',
@@ -460,8 +433,9 @@ const UNUSED_FEATURES_TO_PRUNE = [
  */
 async function seedDefaultFeaturesAndRoles() {
     try {
-        // 1. Remove obsolete / unused system features from database
+        // 1. Remove obsolete / unused system features and unused default roles from database
         await FeatureConfig.deleteMany({ key: { $in: UNUSED_FEATURES_TO_PRUNE } });
+        await RolePermission.deleteMany({ role: { $in: UNUSED_ROLES_TO_PRUNE } });
 
         // 2. Seed / Update Features
         for (const feat of DEFAULT_FEATURES) {
