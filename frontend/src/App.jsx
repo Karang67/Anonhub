@@ -136,8 +136,8 @@ function AppContent() {
             <Route path="/help.html" element={<Help />} />
             <Route path="/guide" element={<Guide />} />
             <Route path="/guide.html" element={<Guide />} />
-            <Route path="/download" element={<DownloadPage />} />
-            <Route path="/download.html" element={<DownloadPage />} />
+            <Route path="/download" element={<FeatureRouteGuard feature="download"><DownloadPage /></FeatureRouteGuard>} />
+            <Route path="/download.html" element={<FeatureRouteGuard feature="download"><DownloadPage /></FeatureRouteGuard>} />
 
             {/* Dynamic Collaboration Routes */}
             <Route path="/global-chat" element={<FeatureRouteGuard feature="chat.global"><GlobalChat /></FeatureRouteGuard>} />
@@ -172,6 +172,7 @@ function AppContent() {
             <Route path="/office/:roomName" element={<FeatureRouteGuard feature="officeboard"><OfficeBoard /></FeatureRouteGuard>} />
 
             {/* Administrative Management Routes */}
+            <Route path="/admin" element={<AdminLogin />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin/feedback" element={<AdminFeedback />} />
             <Route path="/admin/features" element={<AdminFeatureManager />} />

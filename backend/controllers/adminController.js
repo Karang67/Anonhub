@@ -29,7 +29,7 @@ async function login(req, res) {
     res.cookie(ADMIN_SESSION_COOKIE, token, {
         httpOnly: true,
         secure: IS_PROD,
-        sameSite: 'lax',
+        sameSite: IS_PROD ? 'none' : 'lax',
         maxAge: ADMIN_SESSION_MAX_AGE,
         path: '/'
     });
@@ -41,7 +41,12 @@ async function login(req, res) {
  * Clears the admin session cookie.
  */
 function logout(req, res) {
-    res.clearCookie(ADMIN_SESSION_COOKIE, { path: '/' });
+    res.clearCookie(ADMIN_SESSION_COOKIE, {
+        path: '/',
+        httpOnly: true,
+        secure: IS_PROD,
+        sameSite: IS_PROD ? 'none' : 'lax'
+    });
     res.json({ success: true });
 }
 

@@ -44,7 +44,24 @@ export default function AdminFeedback() {
 
   return (
     <main className="page-container admin-feedback-page">
-      <h2>Admin Feedback</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0 }}>Admin Feedback</h2>
+        <button
+          type="button"
+          onClick={() => navigate('/admin/features')}
+          style={{
+            padding: '10px 16px',
+            borderRadius: '10px',
+            border: '1px solid var(--border-color)',
+            background: 'var(--primary-color)',
+            color: '#fff',
+            fontWeight: 600,
+            cursor: 'pointer'
+          }}
+        >
+          Manage Features &amp; RBAC
+        </button>
+      </div>
       <p className="admin-feedback-note">This page displays submitted feedback from the Help page.</p>
 
       {status && (

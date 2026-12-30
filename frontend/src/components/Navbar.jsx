@@ -49,7 +49,7 @@ const NAV_ITEMS = [
       { label: 'About',            to: '/about',          icon: <Info size={14} />,        desc: 'About Trinetra' },
       { label: 'Help',             to: '/help',           icon: <HelpCircle size={14} />,  desc: 'FAQ & documentation' },
       { label: 'Guide',            to: '/guide',          icon: <Book size={14} />,         desc: 'Complete user guide' },
-      { label: 'Download App',     to: '/download',       icon: <Download size={14} />,     desc: 'Get the Android APK' },
+      { label: 'Download App',     to: '/download',       icon: <Download size={14} />,     desc: 'Get the Android APK', feature: 'download' },
     ],
   },
 ];

@@ -347,6 +347,17 @@ const DEFAULT_FEATURES = [
         order: 70
     },
     {
+        key: 'download',
+        name: 'App Download (APK)',
+        description: 'Show or hide the Android APK download page and menu link',
+        module: 'download',
+        enabled: true,
+        visible: true,
+        status: 'active',
+        devices: { desktop: true, tablet: true, mobile: true },
+        order: 65
+    },
+    {
         key: 'admin.feedback',
         name: 'User Feedback Portal',
         description: 'Review and manage submitted feedback entries',
