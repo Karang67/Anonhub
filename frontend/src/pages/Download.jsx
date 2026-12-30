@@ -12,7 +12,7 @@ import './Download.css';
 // Replace with your direct APK link (or set VITE_APK_DOWNLOAD_URL in Vercel env vars)
 const APK_DOWNLOAD_URL =
   import.meta.env.VITE_APK_DOWNLOAD_URL ||
-  'https://github.com/Karang67/Anonhub/releases/latest/download/app.apk';
+  'https://github.com/Karang67/Anonhub/releases/latest/download/TouchpadRemote.apk';
 
 const RELEASES_PAGE_URL =
   import.meta.env.VITE_APK_RELEASES_URL ||
