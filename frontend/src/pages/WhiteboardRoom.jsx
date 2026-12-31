@@ -327,14 +327,16 @@ export default function WhiteboardRoom() {
 
       {/* Main Collaborative Canvas Area */}
       <main className="whiteboard-main-viewport">
-        <WhiteboardCanvas 
-          roomName={currentRoom}
-          socket={socketRef.current}
-          currentUser={currentUser}
-          onRosterUpdate={setRoster}
-          onEditorMount={(ed) => { editorInstanceRef.current = ed; }}
-          height="100%"
-        />
+        {socketReady && socketRef.current && (
+          <WhiteboardCanvas
+            roomName={currentRoom}
+            socket={socketRef.current}
+            currentUser={currentUser}
+            onRosterUpdate={setRoster}
+            onEditorMount={(ed) => { editorInstanceRef.current = ed; }}
+            height="100%"
+          />
+        )}
       </main>
 
       {/* Share Modal Dialog */}

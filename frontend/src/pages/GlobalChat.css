@@ -737,3 +737,32 @@
   }
 }
 
+
+/* =========================================================
+   MOBILE OVERFLOW & iOS AUTO-ZOOM FIXES
+   ========================================================= */
+@media (max-width: 768px) {
+  .gc-input,
+  .gc-edit-input {
+    font-size: 16px !important;
+  }
+
+  .gc-edit-wrap {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .gc-msg-action-btn {
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gc-input-bar {
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  }
+}

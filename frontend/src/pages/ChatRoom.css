@@ -1600,3 +1600,36 @@ html[data-theme="dark"] .incoming .chat-attachment-card {
     height: 36px !important;
   }
 }
+
+/* =========================================================
+   MOBILE TOUCH, SAFE-AREA & iOS AUTO-ZOOM FIXES
+   ========================================================= */
+@media (hover: none) and (pointer: coarse) {
+  .message-bubble .reaction-picker-row {
+    display: flex;
+    opacity: 0.92;
+  }
+
+  .chat-attachment-image-wrap .chat-img-download-overlay {
+    opacity: 0.85;
+  }
+}
+
+@media (max-width: 768px) {
+  .chat-input,
+  .message-input,
+  .chat-search-input,
+  .edit-message-input {
+    font-size: 16px !important;
+  }
+
+  .message-form {
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  }
+
+  .chat-sidebar.active {
+    height: 100dvh;
+    padding-top: calc(var(--header-height, 52px) + env(safe-area-inset-top, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

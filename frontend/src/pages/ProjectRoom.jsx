@@ -790,11 +790,12 @@ console.log("Stats result:", calculateStats(scores));
     const touch = e.touches ? e.touches[0] : e;
     const dx = touch.clientX - dragStartChatRef.current.x;
     const dy = touch.clientY - dragStartChatRef.current.y;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
       isDraggingChatRef.current = true;
     }
+    const maxY = (window.visualViewport?.height || window.innerHeight) - 65;
     const newX = Math.max(10, Math.min(window.innerWidth - 65, dragStartChatRef.current.btnX + dx));
-    const newY = Math.max(10, Math.min(window.innerHeight - 65, dragStartChatRef.current.btnY + dy));
+    const newY = Math.max(10, Math.min(maxY, dragStartChatRef.current.btnY + dy));
     setChatBtnPos({ x: newX, y: newY });
   };
 
@@ -803,7 +804,9 @@ console.log("Stats result:", calculateStats(scores));
       e.preventDefault();
       e.stopPropagation();
     }
-    if (!isDraggingChatRef.current) {
+    const wasDragging = isDraggingChatRef.current;
+    isDraggingChatRef.current = false;
+    if (!wasDragging) {
       setMobileChatOpen(prev => !prev);
     }
   };

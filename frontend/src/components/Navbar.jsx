@@ -61,13 +61,13 @@ function DropdownMenu({ item, closeAll }) {
   const location = useLocation();
   const { isFeatureVisible, can } = useFeatureAccess();
 
-  // Close on outside click
+  // Close on outside click/tap (pointerdown works reliably on iOS Safari & Android)
   useEffect(() => {
     function handler(e) {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     }
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('pointerdown', handler);
+    return () => document.removeEventListener('pointerdown', handler);
   }, []);
 
   // Filter visible children based on feature flags & device visibility

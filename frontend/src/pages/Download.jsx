@@ -42,8 +42,7 @@ export default function DownloadPage() {
             <a
               href={APK_DOWNLOAD_URL}
               className="download-primary-btn"
-              download
-              target="_blank"
+              download="TouchpadRemote.apk"
               rel="noopener noreferrer"
             >
               <Download size={18} />

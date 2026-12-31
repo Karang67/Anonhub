@@ -1075,3 +1075,21 @@ html[data-theme="dark"] .preview-doc-badge {
     justify-content: center;
   }
 }
+
+/* =========================================================
+   MOBILE SAFE-AREA & iOS AUTO-ZOOM FIXES
+   ========================================================= */
+@media (max-width: 768px) {
+  .home-glass-page {
+    min-height: calc(100dvh - var(--header-height, 70px) - 64px);
+  }
+
+  .glass-input,
+  .input-optional {
+    font-size: 16px;
+  }
+
+  .tour-tooltip-card {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

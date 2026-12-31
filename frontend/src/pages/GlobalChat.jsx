@@ -222,7 +222,10 @@ export default function GlobalChat() {
     socket.connect();
     if (socket.connected) {
       setConnected(true);
-      socket.emit('join-global-chat', {});
+      socket.emit('join-global-chat', {
+        username: currentUserRef.current.username,
+        persistentGuestId
+      });
     }
 
     return () => {

@@ -6242,3 +6242,26 @@ html[data-theme="dark"] .snippets-filter-select {
 }
 
 
+
+/* =========================================================
+   MOBILE 100dvh, SAFE-AREA & iOS AUTO-ZOOM FIXES
+   ========================================================= */
+@media (max-width: 768px) {
+  .chat-stream-input {
+    font-size: 16px !important;
+  }
+
+  .chat-stream-input-form {
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  }
+
+  .project-right-sidebar.mobile-open,
+  .project-chat-container {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+
+  .ide-toast-container {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

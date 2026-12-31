@@ -494,3 +494,16 @@ html[data-theme="dark"] .ai-message-row.ai .ai-message-bubble {
   }
 }
 
+
+/* =========================================================
+   MOBILE dvh & iOS AUTO-ZOOM FIXES
+   ========================================================= */
+@media (max-width: 768px) {
+  .ai-chat-input {
+    font-size: 16px !important;
+  }
+
+  .ai-chatbot-window {
+    max-height: 66dvh;
+  }
+}

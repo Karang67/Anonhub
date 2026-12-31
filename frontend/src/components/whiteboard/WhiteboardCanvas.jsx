@@ -306,8 +306,13 @@ export default function WhiteboardCanvas({
       }
     };
 
+    let lastPresenceEmit = 0;
+
     const onMouseMove = (opt) => {
       if (!activeSocket || !activeSocket.connected || !roomName) return;
+      const now = Date.now();
+      if (now - lastPresenceEmit < 50) return;
+      lastPresenceEmit = now;
       try {
         const pointer = canvas.getScenePoint ? canvas.getScenePoint(opt.e) : canvas.getPointer(opt.e);
         if (pointer) {

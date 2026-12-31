@@ -253,17 +253,22 @@
 
 @media (max-width: 640px) {
   .wb-toolbar {
-    bottom: max(8px, env(safe-area-inset-bottom, 8px));
-    padding: 6px 8px;
-    gap: 5px;
+    bottom: max(10px, env(safe-area-inset-bottom, 10px));
+    padding: 6px 10px;
+    gap: 6px;
   }
 
   .wb-tool-btn {
-    width: 30px;
-    height: 30px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .wb-color-dot {
+    width: 22px;
+    height: 22px;
   }
 
   .wb-size-slider {
-    width: 52px;
+    width: 60px;
   }
 }

@@ -1232,7 +1232,10 @@ export default function OfficeBoard() {
               <button
                 className="share-copy-btn"
                 onClick={() => {
-                  navigator.clipboard.writeText(`${window.location.origin}/office/${encodeURIComponent(roomName)}`);
+                  const link = `${window.location.origin}/office/${encodeURIComponent(roomName)}`;
+                  if (navigator.clipboard?.writeText) {
+                    navigator.clipboard.writeText(link).catch(() => {});
+                  }
                 }}
               >
                 Copy Link
@@ -1294,13 +1297,16 @@ export default function OfficeBoard() {
       )}
 
       {/* Group Chat Drawer Floating Button */}
-      <button 
-        className={`floating-office-chat-toggle ${isChatOpen ? 'open' : ''}`}
-        onClick={() => setIsChatOpen(prev => !prev)}
-        title="Open Room Group Chat"
-      >
-        <MessageSquare size={20} />
-      </button>
+      <div className="office-chat-bubble-wrapper">
+        <button
+          className={`office-chat-bubble ${isChatOpen ? 'open' : ''}`}
+          onClick={() => setIsChatOpen(prev => !prev)}
+          title="Open Room Group Chat"
+          aria-label="Open Room Group Chat"
+        >
+          <MessageSquare size={20} />
+        </button>
+      </div>
 
       {/* ── Room Deletion Confirmation Modal (Owner) ────────────────────── */}
       {showDeleteModal && (
