@@ -11,7 +11,25 @@ import {
     Upload, Zap, Table, ListTodo, Video, BarChart3, Save, Bot, Sparkles,
     Layers, Smartphone, Mic, MonitorUp, EyeOff, Lock, CheckSquare, RefreshCw
 } from 'lucide-react';
-import './Guide.css';
+
+const TIP_CLASS = 'my-3.5 flex items-start gap-2.5 rounded-[10px] border-l-[3.5px] border-l-emerald-500 bg-emerald-500/12 px-4 py-3 text-[0.9rem] leading-[1.55] text-foreground [&_svg]:mt-0.5 [&_svg]:shrink-0 [&_svg]:text-emerald-500';
+const WARNING_CLASS = 'my-3.5 flex items-start gap-2.5 rounded-[10px] border-l-[3.5px] border-l-amber-500 bg-amber-500/12 px-4 py-3 text-[0.9rem] leading-[1.55] text-foreground [&_svg]:mt-0.5 [&_svg]:shrink-0 [&_svg]:text-amber-500';
+const BODY_CLASS = [
+    'border-t border-border/60 bg-surface px-3 pb-4 text-[0.88rem] text-foreground break-words sm:px-4 sm:pb-5 md:px-6 md:pb-6 md:text-[0.95rem]',
+    '[&_p]:leading-[1.7] [&_p]:text-[0.88rem] [&_p]:text-foreground sm:[&_p]:text-[0.95rem]',
+    '[&_li]:leading-[1.7] [&_li]:text-[0.88rem] [&_li]:text-foreground sm:[&_li]:text-[0.95rem]',
+    '[&_h4]:mt-5 [&_h4]:mb-2.5 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-foreground',
+    '[&_ul]:my-2.5 [&_ul]:list-disc [&_ul]:pl-[22px]',
+    '[&_ol]:my-2.5 [&_ol]:list-decimal [&_ol]:pl-[22px]',
+    '[&_dl_dt]:mt-4 [&_dl_dt]:font-bold [&_dl_dt]:text-foreground',
+    '[&_dl_dd]:mt-1 [&_dl_dd]:ml-1.5 [&_dl_dd]:text-[0.93rem] [&_dl_dd]:leading-[1.6] [&_dl_dd]:text-muted sm:[&_dl_dd]:ml-4',
+    '[&_code]:rounded-md [&_code]:border [&_code]:border-primary/30 [&_code]:bg-primary/15 [&_code]:px-[7px] [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-primary',
+    '[&_kbd]:inline-block [&_kbd]:rounded-md [&_kbd]:border [&_kbd]:border-border [&_kbd]:bg-foreground/8 [&_kbd]:px-2 [&_kbd]:py-0.5 [&_kbd]:font-mono [&_kbd]:text-[0.82em] [&_kbd]:text-foreground',
+    '[&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:block',
+    '[&_table]:my-3.5 [&_table]:block [&_table]:w-full [&_table]:max-w-full [&_table]:border-collapse [&_table]:overflow-x-auto',
+    '[&_th]:border [&_th]:border-border [&_th]:bg-foreground/5 [&_th]:px-3.5 [&_th]:py-2.5 [&_th]:text-left [&_th]:font-bold [&_th]:text-foreground',
+    '[&_td]:border [&_td]:border-border [&_td]:px-3.5 [&_td]:py-2.5 [&_td]:text-left [&_td]:text-foreground'
+].join(' ');
 
 const SECTIONS = [
     {
@@ -50,7 +68,7 @@ const SECTIONS = [
                     <li><strong>Invite Your Team:</strong> Click <strong>Copy Invite Link</strong> or open the <strong>Share Modal</strong> to send a direct pre-filled URL or QR code to teammates.</li>
                     <li><strong>Start Creating:</strong> All edits, drawings, code executions, and messages synchronize across connected peers in real time!</li>
                 </ol>
-                <div className="guide-tip">
+                <div className={TIP_CLASS}>
                     <Shield size={14} />
                     <span>Keep your room access key private — anyone possessing the room name and access key can join your session.</span>
                 </div>
@@ -327,7 +345,7 @@ const SECTIONS = [
         title: '16. Room Inactivity & Expiration Policy',
         content: (
             <div>
-                <div className="guide-warning">
+                <div className={WARNING_CLASS}>
                     <Clock size={14} />
                     <span>Rooms automatically become <strong>inactive after 15 days</strong> without meaningful activity.</span>
                 </div>
@@ -406,43 +424,53 @@ export default function Guide() {
     }, [search]);
 
     return (
-        <main className="guide-page page-container">
-            <div className="guide-hero">
-                <Book size={40} className="guide-hero-icon" />
+        <main className="mx-auto max-w-[880px] px-2.5 pt-4 pb-[60px] text-foreground sm:px-4 sm:pt-6 sm:pb-20 md:px-6 md:pt-10">
+            <div className="mb-9 flex flex-col items-center gap-4 rounded-2xl bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--secondary-color)_100%)] p-5 text-center text-white shadow-[0_10px_30px_rgba(0,0,0,0.2)] sm:flex-row sm:p-6 sm:text-left md:gap-5 md:p-8">
+                <Book size={40} className="h-8 w-8 shrink-0 opacity-92 md:h-10 md:w-10" />
                 <div>
-                    <h2 className="guide-title">AnonHub & Trinetra User Guide</h2>
-                    <p className="guide-subtitle">Comprehensive documentation for all collaborative workspaces, office tools, video calling, and AI features.</p>
+                    <h2 className="m-0 mb-1 text-[1.3rem] font-extrabold text-white sm:text-[1.5rem] md:text-[1.8rem]">AnonHub & Trinetra User Guide</h2>
+                    <p className="m-0 text-[0.85rem] text-white/90 sm:text-[0.92rem] md:text-base">Comprehensive documentation for all collaborative workspaces, office tools, video calling, and AI features.</p>
                 </div>
             </div>
 
             {/* Search + Controls */}
-            <div className="guide-controls">
-                <div className="guide-search-wrap">
-                    <Search size={16} className="guide-search-icon" />
+            <div className="mb-6 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="relative flex w-full min-w-[200px] flex-1 items-center">
+                    <Search size={16} className="pointer-events-none absolute left-3 text-muted" />
                     <input
                         type="search"
-                        className="guide-search"
+                        className="box-border w-full rounded-[10px] border-[1.5px] border-border bg-surface py-2.5 pr-3.5 pl-[38px] text-base text-foreground outline-none transition-all duration-200 focus:border-primary focus:shadow-[0_0_0_3px_var(--accent-glow)] sm:text-[0.95rem]"
                         placeholder="Search features (e.g. spreadsheet, video call, compiler, whiteboard)..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                         aria-label="Search guide sections"
                     />
                 </div>
-                <div className="guide-control-btns">
-                    <button className="guide-ctrl-btn" onClick={expandAll}>Expand All</button>
-                    <button className="guide-ctrl-btn" onClick={collapseAll}>Collapse All</button>
+                <div className="flex w-full gap-2 sm:w-auto">
+                    <button
+                        className="inline-flex min-h-[40px] flex-1 cursor-pointer touch-manipulation items-center justify-center rounded-lg border-[1.5px] border-border bg-surface px-3.5 py-2 text-[0.85rem] font-semibold text-foreground transition-all duration-[180ms] hover:border-primary hover:bg-primary hover:text-white sm:flex-none sm:px-4"
+                        onClick={expandAll}
+                    >
+                        Expand All
+                    </button>
+                    <button
+                        className="inline-flex min-h-[40px] flex-1 cursor-pointer touch-manipulation items-center justify-center rounded-lg border-[1.5px] border-border bg-surface px-3.5 py-2 text-[0.85rem] font-semibold text-foreground transition-all duration-[180ms] hover:border-primary hover:bg-primary hover:text-white sm:flex-none sm:px-4"
+                        onClick={collapseAll}
+                    >
+                        Collapse All
+                    </button>
                 </div>
             </div>
 
             {/* TOC */}
-            <nav className="guide-toc" aria-label="Table of contents">
-                <p className="guide-toc-label">Quick Navigation</p>
-                <div className="guide-toc-links">
+            <nav className="mb-5 rounded-[14px] border-[1.5px] border-border bg-surface p-4 shadow-sm sm:px-[18px] sm:py-4 md:mb-7 md:px-6 md:py-5" aria-label="Table of contents">
+                <p className="m-0 mb-3 text-[0.78rem] font-bold tracking-[0.08em] text-muted uppercase">Quick Navigation</p>
+                <div className="flex max-h-[180px] flex-wrap gap-1.5 overflow-y-auto sm:max-h-none sm:gap-2">
                     {SECTIONS.map(s => (
                         <a
                             key={s.id}
                             href={`#${s.id}`}
-                            className="guide-toc-link"
+                            className="rounded-[20px] bg-primary px-2.5 py-[5px] text-[0.78rem] font-semibold text-white no-underline opacity-90 transition-all duration-[180ms] hover:-translate-y-px hover:opacity-100 hover:shadow-[0_4px_12px_var(--accent-glow)] md:px-3 md:text-[0.82rem]"
                             onClick={e => {
                                 e.preventDefault();
                                 setOpenSections(prev => new Set([...prev, s.id]));
@@ -456,27 +484,33 @@ export default function Guide() {
             </nav>
 
             {/* Sections */}
-            <div className="guide-sections">
+            <div className="flex flex-col gap-3">
                 {filtered.length === 0 && (
-                    <p className="guide-no-results">No sections matched "<strong>{search}</strong>". Try searching for <em>spreadsheet</em>, <em>video call</em>, <em>whiteboard</em>, <em>code</em>, or <em>polls</em>.</p>
+                    <p className="py-10 text-center text-base text-muted">No sections matched "<strong>{search}</strong>". Try searching for <em>spreadsheet</em>, <em>video call</em>, <em>whiteboard</em>, <em>code</em>, or <em>polls</em>.</p>
                 )}
                 {filtered.map(section => {
                     const isOpen = openSections.has(section.id);
                     return (
-                        <div key={section.id} id={section.id} className={`guide-section ${isOpen ? 'open' : ''}`}>
+                        <div
+                            key={section.id}
+                            id={section.id}
+                            className={`scroll-mt-20 overflow-hidden rounded-[14px] border-[1.5px] bg-surface transition-[border-color,box-shadow] duration-200 ${
+                                isOpen ? 'border-primary shadow-[0_6px_20px_rgba(0,0,0,0.15)]' : 'border-border'
+                            }`}
+                        >
                             <button
-                                className="guide-section-header"
+                                className="flex min-h-[48px] w-full cursor-pointer touch-manipulation items-center gap-2 border-none bg-surface px-3 py-3 text-left transition-colors duration-150 hover:bg-foreground/4 sm:gap-3.5 sm:px-4 sm:py-3.5 md:px-[22px] md:py-4"
                                 onClick={() => toggleSection(section.id)}
                                 aria-expanded={isOpen}
                             >
-                                <span className="guide-section-icon">{section.icon}</span>
-                                <span className="guide-section-title">{section.title}</span>
-                                <span className="guide-section-chevron">
+                                <span className="shrink-0 text-primary">{section.icon}</span>
+                                <span className="flex-1 text-[0.9rem] font-bold text-foreground sm:text-[1.02rem]">{section.title}</span>
+                                <span className="shrink-0 text-muted">
                                     {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                                 </span>
                             </button>
                             {isOpen && (
-                                <div className="guide-section-body">
+                                <div className={BODY_CLASS}>
                                     {section.content}
                                 </div>
                             )}
