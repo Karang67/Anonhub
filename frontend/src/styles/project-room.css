@@ -1,3 +1,4 @@
+﻿@layer components {
 /* =========================================================
    PROJECT COLLABORATIVE WORKSPACE LAYOUT (2-COLUMN REDESIGN)
    ========================================================= */
@@ -9,9 +10,9 @@
   color: var(--text-color, #f1f5f9);
 }
 
-/* ─────────────────────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    1. TOP PROJECT SUBHEADER BAR
-   ───────────────────────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .project-top-subbar {
   display: flex;
   flex-direction: column;
@@ -293,9 +294,9 @@
   }
 }
 
-/* ─────────────────────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    2. MAIN 2-COLUMN WORKSPACE
-   ───────────────────────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .project-power-workspace {
   flex: 1;
   display: grid;
@@ -413,9 +414,9 @@
 }
 
 
-/* ─────────────────────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    3. RIGHT COLLABORATION SIDEBAR
-   ───────────────────────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .project-right-sidebar {
   display: flex;
   flex-direction: column;
@@ -2204,7 +2205,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
     flex: 1 1 auto;
   }
 
-  /* ── Workspace Header: clean two-row layout ── */
+  /* â”€â”€ Workspace Header: clean two-row layout â”€â”€ */
   .workspace-header-bar {
     flex-direction: column;
     align-items: stretch;
@@ -2284,7 +2285,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
     font-size: 0.8rem;
   }
 
-  /* ── Whiteboard: horizontally swipeable controls ── */
+  /* â”€â”€ Whiteboard: horizontally swipeable controls â”€â”€ */
   .whiteboard-controls {
     flex-wrap: nowrap;
     overflow-x: auto !important;
@@ -2336,7 +2337,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
     touch-action: none !important;
   }
 
-  /* ── Attachments: stack header + full-width upload ── */
+  /* â”€â”€ Attachments: stack header + full-width upload â”€â”€ */
   .attachments-header {
     flex-direction: column;
     align-items: stretch;
@@ -2402,7 +2403,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
     background: rgba(255, 255, 255, 0.05);
   }
 
-  /* ── Code controls: two clean rows ── */
+  /* â”€â”€ Code controls: two clean rows â”€â”€ */
   .code-controls {
     flex-direction: column;
     align-items: stretch;
@@ -2433,7 +2434,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
     box-sizing: border-box;
   }
 
-  /* ── Code editor & terminal heights ── */
+  /* â”€â”€ Code editor & terminal heights â”€â”€ */
   #code-editor {
     height: 320px;
     min-height: 260px;
@@ -2443,7 +2444,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
     height: 120px;
   }
 
-  /* ── Scroll & Panes behaviour ── */
+  /* â”€â”€ Scroll & Panes behaviour â”€â”€ */
   .workspace-panes {
     height: 100% !important;
     min-height: 0 !important;
@@ -2499,7 +2500,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
   }
 }
 
-/* ── Small mobile (≤480px) ── */
+/* â”€â”€ Small mobile (â‰¤480px) â”€â”€ */
 @media (max-width: 480px) {
   .project-editor-wrapper {
     padding: 8px;
@@ -2588,7 +2589,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
   }
 }
 
-/* ── Extra small / 360px phones ── */
+/* â”€â”€ Extra small / 360px phones â”€â”€ */
 @media (max-width: 400px) {
   .project-editor-wrapper {
     padding: 4px;
@@ -2639,7 +2640,7 @@ html[data-theme="dark"] .attachment-action-btn.delete-btn:hover {
   }
 }
 
-/* ── Workspace Nickname Editor ── */
+/* â”€â”€ Workspace Nickname Editor â”€â”€ */
 .header-room-name-area {
   display: inline-flex;
   align-items: center;
@@ -2679,7 +2680,7 @@ html[data-theme="dark"] .nickname-edit-trigger {
   white-space: nowrap;
 }
 
-/* ── Nickname inline edit row ── */
+/* â”€â”€ Nickname inline edit row â”€â”€ */
 .nickname-edit-row {
   display: flex;
   align-items: center;
@@ -2731,7 +2732,7 @@ html[data-theme="dark"] .nickname-edit-trigger {
   color: var(--text-color);
 }
 
-/* ── Whiteboard Canvas Wrapper ── */
+/* â”€â”€ Whiteboard Canvas Wrapper â”€â”€ */
 .whiteboard-canvas-wrapper {
   width: 100%;
   max-width: 100%;
@@ -2746,7 +2747,7 @@ html[data-theme="dark"] .nickname-edit-trigger {
   user-select: none;
 }
 
-/* ── Board Owner Toolbar & Buttons ── */
+/* â”€â”€ Board Owner Toolbar & Buttons â”€â”€ */
 .board-owner-toolbar {
   display: flex;
   gap: 12px;
@@ -2803,14 +2804,14 @@ html[data-theme="dark"] .nickname-edit-trigger {
   }
 }
 
-/* ── TinyMCE Editor Override ── */
+/* â”€â”€ TinyMCE Editor Override â”€â”€ */
 .tox-tinymce {
   width: 100% !important;
   max-width: 100% !important;
   border-radius: 0 0 var(--radius-md) var(--radius-md) !important;
 }
 
-/* ── Modal Lightbox & Card Overlays ── */
+/* â”€â”€ Modal Lightbox & Card Overlays â”€â”€ */
 .chat-lightbox {
   position: fixed !important;
   inset: 0 !important;
@@ -3310,9 +3311,9 @@ html[data-theme="dark"] .nickname-edit-trigger {
   }
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   📊 Polls Panel Styling
-   ───────────────────────────────────────────────────────────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ðŸ“Š Polls Panel Styling
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .polls-workspace {
   display: grid;
   grid-template-columns: 350px 1fr;
@@ -3546,9 +3547,9 @@ html[data-theme="dark"] .poll-option-bar-container {
   margin-top: 4px;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   💾 Snippets Library Styling
-   ───────────────────────────────────────────────────────────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ðŸ’¾ Snippets Library Styling
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .snippets-workspace {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -3754,9 +3755,9 @@ html[data-theme="dark"] .snippets-filter-select {
   font-size: 3rem;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Snippet Modal Styling
-   ───────────────────────────────────────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .snippet-modal-overlay {
   position: fixed;
   top: 0;
@@ -3809,9 +3810,9 @@ html[data-theme="dark"] .snippets-filter-select {
   color: var(--text-color);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   🕒 Room Activity Timeline Styling
-   ───────────────────────────────────────────────────────────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ðŸ•’ Room Activity Timeline Styling
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .timeline-workspace {
   padding: 24px;
   background: var(--card-background);
@@ -3886,9 +3887,9 @@ html[data-theme="dark"] .snippets-filter-select {
   color: var(--text-muted);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   📱 Responsiveness
-   ───────────────────────────────────────────────────────────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ðŸ“± Responsiveness
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 768px) {
   .polls-workspace {
     grid-template-columns: 1fr;
@@ -5156,7 +5157,7 @@ html[data-theme="dark"] .snippets-filter-select {
   border-radius: 2px;
 }
 
-/* ── Mobile Floating Dynamic Draggable Chat Button & Drawer Overlay ── */
+/* â”€â”€ Mobile Floating Dynamic Draggable Chat Button & Drawer Overlay â”€â”€ */
 .floating-chat-toggle {
   display: none;
 }
@@ -5241,7 +5242,7 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-/* ── Whiteboard Canvas Wrapper & Scrollbars ── */
+/* â”€â”€ Whiteboard Canvas Wrapper & Scrollbars â”€â”€ */
 .whiteboard-canvas-wrapper {
   position: relative;
   width: 100%;
@@ -5272,10 +5273,10 @@ html[data-theme="dark"] .snippets-filter-select {
 }
 
 /* =========================================================
-   CODING BOARD (UPGRADED IDE) — MOBILE RESPONSIVENESS
+   CODING BOARD (UPGRADED IDE) â€” MOBILE RESPONSIVENESS
    ========================================================= */
 
-/* ── Tablet & small desktop (≤1024px) ── */
+/* â”€â”€ Tablet & small desktop (â‰¤1024px) â”€â”€ */
 @media (max-width: 1024px) {
   .upgraded-ide-pane {
     height: calc(100vh - 140px);
@@ -5292,7 +5293,7 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-/* ── Mobile (≤768px) ── */
+/* â”€â”€ Mobile (â‰¤768px) â”€â”€ */
 @media (max-width: 768px) {
   /* 1. IDE container: full height, no fixed min */
   .upgraded-ide-pane {
@@ -5436,7 +5437,7 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-/* ── Small mobile (≤480px) ── */
+/* â”€â”€ Small mobile (â‰¤480px) â”€â”€ */
 @media (max-width: 480px) {
   .upgraded-ide-pane {
     height: calc(100svh - 100px);
@@ -5499,7 +5500,7 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-/* ── Extra-small (≤360px) ── */
+/* â”€â”€ Extra-small (â‰¤360px) â”€â”€ */
 @media (max-width: 360px) {
   .upgraded-ide-pane {
     height: calc(100svh - 90px);
@@ -5520,7 +5521,7 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-/* ── Permission toggle row & switches for Project Room ── */
+/* â”€â”€ Permission toggle row & switches for Project Room â”€â”€ */
 .perm-toggle-row {
   display: flex;
   align-items: center;
@@ -5932,7 +5933,7 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-/* ── Enhanced Mobile & Tablet Responsive Rules for Standalone Mode ── */
+/* â”€â”€ Enhanced Mobile & Tablet Responsive Rules for Standalone Mode â”€â”€ */
 @media (max-width: 1024px) {
   .project-power-workspace.standalone-mode {
     grid-template-columns: 1fr !important;
@@ -5999,9 +6000,9 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-/* ─────────────────────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    COMPREHENSIVE MOBILE & TABLET RESPONSIVE RULES (2-COLUMN REDESIGN)
-   ───────────────────────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 1024px) {
   .project-power-workspace {
     grid-template-columns: 1fr !important;
@@ -6350,3 +6351,6 @@ html[data-theme="dark"] .snippets-filter-select {
     -webkit-overflow-scrolling: touch !important;
   }
 }
+
+}
+

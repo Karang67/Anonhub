@@ -27,7 +27,6 @@ import VersionHistoryPanel from '../components/VersionHistoryPanel';
 import WebRTCCallWidget from '../components/WebRTCCallWidget';
 import WhiteboardCanvas from '../components/whiteboard/WhiteboardCanvas';
 import StackBlitzSandbox from '../components/StackBlitzSandbox';
-import './ProjectRoom.css';
 
 /**
  * ProjectRoom Component
