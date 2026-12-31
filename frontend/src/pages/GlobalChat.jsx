@@ -1,29 +1,23 @@
 /**
  * @file GlobalChat.jsx
- * @description Global Public Anonymous Chat for AnonHub.
- * Connects all visitors into a single shared real-time conversation with
- * automatic guest identities, live presence, rolling 100-message memory,
- * and author-only edit & delete capabilities.
+ * @description Global Public Anonymous Chat styled with Tailwind CSS v4.
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  Globe, Send, Users, ShieldAlert, ArrowDown, Edit3, 
+import {
+  Globe, Send, ShieldAlert, ArrowDown, Edit3,
   MessageSquare, Sparkles, AlertCircle, WifiOff, Check, X,
   Edit2, Trash2
 } from 'lucide-react';
 import { initSocket } from '../services/socket';
-import './GlobalChat.css';
 
 const MAX_MESSAGE_LEN = 2000;
 
 export default function GlobalChat() {
-  // Generate or retrieve a stable persistent guest ID for this browser
   const getPersistentGuestId = () => {
     const key = 'trinetra-guest-id';
     let id = localStorage.getItem(key);
     if (!id) {
-      // Generate a random UUID-like ID (crypto.randomUUID or fallback)
       id = typeof crypto !== 'undefined' && crypto.randomUUID
         ? `gc_${crypto.randomUUID()}`
         : `gc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
@@ -32,27 +26,18 @@ export default function GlobalChat() {
     return id;
   };
   const persistentGuestId = getPersistentGuestId();
+
   const [messages, setMessages] = useState([]);
   const [inputMsg, setInputMsg] = useState('');
   const [onlineCount, setOnlineCount] = useState(1);
-  const [currentUser, setCurrentUser] = useState({
-    guestId: '',
-    username: 'Guest',
-    color: '#2563EB'
-  });
+  const [currentUser, setCurrentUser] = useState({ guestId: '', username: 'Guest', color: '#2563EB' });
   const [connected, setConnected] = useState(false);
   const [rateLimitWarning, setRateLimitWarning] = useState(null);
   const [systemAlert, setSystemAlert] = useState(null);
-  
-  // Nickname Edit Modal State
   const [showNickModal, setShowNickModal] = useState(false);
   const [newNickInput, setNewNickInput] = useState('');
-
-  // Inline Message Editing State
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editingText, setEditingText] = useState('');
-
-  // Auto-scroll & unread counter
   const [unreadCount, setUnreadCount] = useState(0);
   const [isAtBottom, setIsAtBottom] = useState(true);
 
@@ -61,84 +46,59 @@ export default function GlobalChat() {
   const messagesEndRef = useRef(null);
   const scrollContainerRef = useRef(null);
 
-  // Keep currentUserRef in sync without triggering re-subscriptions
-  useEffect(() => {
-    currentUserRef.current = currentUser;
-  }, [currentUser]);
+  useEffect(() => { currentUserRef.current = currentUser; }, [currentUser]);
 
-  // Format timestamp (e.g. "10:45 PM")
   const formatTime = (ts) => {
     if (!ts) return '';
-    try {
-      const d = new Date(ts);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return '';
-    }
+    try { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+    catch { return ''; }
   };
 
-  // Safe URL Parser for chat messages (XSS-safe text nodes)
+  // Safe URL parser (non-stateful regex for .test())
   const renderMessageText = (text) => {
     if (!text) return null;
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const parts = text.split(urlRegex);
-
-    return parts.map((part, i) => {
-      if (urlRegex.test(part)) {
-        return (
-          <a
-            key={i}
-            href={part}
-            className="gc-chat-link"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {part}
-          </a>
-        );
-      }
-      return part;
-    });
+    const splitRe = /(https?:\/\/[^\s]+)/g;
+    const isUrlRe = /^https?:\/\/[^\s]+$/;
+    return text.split(splitRe).map((part, i) =>
+      isUrlRe.test(part) ? (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="underline decoration-current/60 underline-offset-2 hover:opacity-80"
+        >
+          {part}
+        </a>
+      ) : part
+    );
   };
 
-  // Scroll to bottom helper
   const scrollToBottom = useCallback((smooth = true) => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
-    }
+    messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
     setUnreadCount(0);
     setIsAtBottom(true);
   }, []);
 
-  // Handle scroll events in messages container
   const handleScroll = () => {
     const el = scrollContainerRef.current;
     if (!el) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const atBottom = distanceFromBottom < 80;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     setIsAtBottom(atBottom);
-    if (atBottom) {
-      setUnreadCount(0);
-    }
+    if (atBottom) setUnreadCount(0);
   };
 
-  // Socket Connection Lifecycle — Mounts once
   useEffect(() => {
     const socket = initSocket();
     socketRef.current = socket;
 
     socket.on('connect', () => {
       setConnected(true);
-      socket.emit('join-global-chat', {
-        username: currentUserRef.current.username,
-        persistentGuestId
-      });
+      socket.emit('join-global-chat', { username: currentUserRef.current.username, persistentGuestId });
     });
 
-    socket.on('disconnect', () => {
-      setConnected(false);
-    });
+    socket.on('disconnect', () => setConnected(false));
 
     socket.on('global-chat-init', (data) => {
       if (data.user) {
@@ -146,62 +106,36 @@ export default function GlobalChat() {
         currentUserRef.current = data.user;
         setNewNickInput(data.user.username);
       }
-      if (Array.isArray(data.messages)) {
-        setMessages(data.messages);
-      }
-      setTimeout(() => {
-        if (messagesEndRef.current) {
-          messagesEndRef.current.scrollIntoView({ behavior: 'auto' });
-        }
-      }, 60);
+      if (Array.isArray(data.messages)) setMessages(data.messages);
+      setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'auto' }), 60);
     });
 
     socket.on('global-chat-message', (newMsg) => {
       setMessages((prev) => {
-        // Enforce rolling 100 messages client-side cache
         const next = [...prev, newMsg];
         return next.length > 100 ? next.slice(-100) : next;
       });
-
       const el = scrollContainerRef.current;
       if (el) {
-        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-        const isSelf = newMsg.guestId === currentUserRef.current.guestId || 
-                       newMsg.username === currentUserRef.current.username;
-
-        if (distanceFromBottom < 100 || isSelf) {
-          setTimeout(() => {
-            if (messagesEndRef.current) {
-              messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-            }
-          }, 30);
-        } else {
-          setUnreadCount((c) => c + 1);
-        }
+        const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+        const isSelf = newMsg.guestId === currentUserRef.current.guestId || newMsg.username === currentUserRef.current.username;
+        if (dist < 100 || isSelf) setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 30);
+        else setUnreadCount((c) => c + 1);
       }
     });
 
-    // Live Message Edit Broadcast
     socket.on('global-chat-message-edited', (data) => {
-      setMessages((prev) =>
-        prev.map((m) => (m._id === data._id ? { ...m, msg: data.msg, edited: true } : m))
-      );
+      setMessages((prev) => prev.map((m) => (m._id === data._id ? { ...m, msg: data.msg, edited: true } : m)));
     });
 
-    // Live Message Delete Broadcast
     socket.on('global-chat-message-deleted', ({ messageId }) => {
       setMessages((prev) => prev.filter((m) => m._id !== messageId));
     });
 
-    socket.on('global-chat-count', ({ count }) => {
-      setOnlineCount(count || 1);
-    });
+    socket.on('global-chat-count', ({ count }) => setOnlineCount(count || 1));
 
     socket.on('global-chat-system', ({ msg }) => {
-      setMessages((prev) => [
-        ...prev,
-        { _id: `sys_${Date.now()}_${Math.random()}`, isSystem: true, msg, timestamp: new Date() }
-      ]);
+      setMessages((prev) => [...prev, { _id: `sys_${Date.now()}_${Math.random()}`, isSystem: true, msg, timestamp: new Date() }]);
     });
 
     socket.on('global-username-updated', ({ username }) => {
@@ -218,215 +152,168 @@ export default function GlobalChat() {
       setSystemAlert(message || 'Global Chat is currently disabled.');
     });
 
-    // Connect socket
     socket.connect();
     if (socket.connected) {
       setConnected(true);
-      socket.emit('join-global-chat', {
-        username: currentUserRef.current.username,
-        persistentGuestId
-      });
+      socket.emit('join-global-chat', { username: currentUserRef.current.username, persistentGuestId });
     }
 
     return () => {
       socket.emit('leave-global-chat');
-      socket.off('connect');
-      socket.off('disconnect');
-      socket.off('global-chat-init');
-      socket.off('global-chat-message');
-      socket.off('global-chat-message-edited');
-      socket.off('global-chat-message-deleted');
-      socket.off('global-chat-count');
-      socket.off('global-chat-system');
-      socket.off('global-username-updated');
-      socket.off('global-chat-rate-limited');
-      socket.off('global-chat-disabled');
+      ['connect', 'disconnect', 'global-chat-init', 'global-chat-message', 'global-chat-message-edited',
+        'global-chat-message-deleted', 'global-chat-count', 'global-chat-system', 'global-username-updated',
+        'global-chat-rate-limited', 'global-chat-disabled'].forEach((ev) => socket.off(ev));
       socket.disconnect();
     };
   }, []);
 
-  // Send message
   const handleSendMessage = (e) => {
     if (e) e.preventDefault();
     const clean = inputMsg.trim();
     if (!clean || !socketRef.current) return;
-
     socketRef.current.emit('send-global-message', { message: clean });
     setInputMsg('');
   };
 
-  // Handle enter key in input
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
-
-  // Start editing a message
-  const handleStartEdit = (msg) => {
-    setEditingMessageId(msg._id);
-    setEditingText(msg.msg);
-  };
-
-  // Save edited message
   const handleSaveEdit = (msgId) => {
     const clean = editingText.trim();
     if (!clean) return;
-    if (socketRef.current) {
-      socketRef.current.emit('edit-global-message', { messageId: msgId, newMsg: clean });
-    }
+    socketRef.current?.emit('edit-global-message', { messageId: msgId, newMsg: clean });
     setEditingMessageId(null);
     setEditingText('');
   };
 
-  // Cancel edit
-  const handleCancelEdit = () => {
-    setEditingMessageId(null);
-    setEditingText('');
-  };
-
-  // Delete message
-  const handleDeleteMessage = (msgId) => {
-    if (!msgId || !socketRef.current) return;
-    socketRef.current.emit('delete-global-message', { messageId: msgId });
-  };
-
-  // Change nickname
   const handleSaveNickname = (e) => {
-    if (e) e.preventDefault();
+    e.preventDefault();
     const cleanNick = newNickInput.trim().slice(0, 30);
     if (!cleanNick || !socketRef.current) return;
-
     socketRef.current.emit('update-global-username', { username: cleanNick });
     setShowNickModal(false);
   };
 
   return (
-    <div className="global-chat-page">
-      <div className="global-chat-card">
-        
+    <div className="mx-auto flex h-[calc(100dvh-var(--header-height,70px)-24px)] w-full max-w-[1040px] flex-col p-2 sm:p-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
         {/* Header */}
-        <header className="gc-header">
-          <div className="gc-header-left">
-            <div className="gc-icon-badge">
-              <Globe size={22} />
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-canvas/70 px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Globe size={20} />
             </div>
-            <div className="gc-title-wrap">
-              <h1 className="gc-title">Global Anonymous Chat</h1>
-              <span className="gc-online-badge">
+            <div>
+              <h1 className="m-0 text-base font-bold text-foreground sm:text-lg">Global Anonymous Chat</h1>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
                 {connected ? (
                   <>
-                    <span className="gc-pulse-dot" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     {onlineCount} {onlineCount === 1 ? 'person' : 'people'} online
                   </>
                 ) : (
                   <>
-                    <WifiOff size={13} style={{ color: '#f59e0b' }} />
-                    <span style={{ color: '#f59e0b' }}>Connecting...</span>
+                    <WifiOff size={13} className="text-amber-500" />
+                    <span className="text-amber-500">Connecting...</span>
                   </>
                 )}
               </span>
             </div>
           </div>
 
-          <div className="gc-header-right">
-            <div className="gc-user-pill" title="Your anonymous nickname">
-              <span className="gc-avatar-circle" style={{ backgroundColor: currentUser.color || '#3b82f6' }} />
-              <span>{currentUser.username}</span>
-              <button 
-                className="gc-edit-nick-btn" 
-                onClick={() => setShowNickModal(true)} 
-                title="Change Nickname"
-              >
-                <Edit3 size={13} />
-              </button>
-            </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: currentUser.color || '#3b82f6' }} />
+            <span className="max-w-[120px] truncate">{currentUser.username}</span>
+            <button
+              type="button"
+              onClick={() => setShowNickModal(true)}
+              title="Change Nickname"
+              aria-label="Change Nickname"
+              className="flex cursor-pointer items-center border-none bg-transparent p-0.5 text-muted hover:text-primary"
+            >
+              <Edit3 size={13} />
+            </button>
           </div>
         </header>
 
-        {/* Notice & Rolling Storage Banner */}
-        <div className="gc-notice-strip">
-          <span>
-            <Sparkles size={14} style={{ color: '#8b5cf6' }} />
-            Public & anonymous conversation. Do not share sensitive passwords.
+        {/* Notice Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-canvas/40 px-4 py-2 text-xs text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles size={13} className="text-primary" />
+            Public &amp; anonymous conversation. Do not share sensitive passwords.
           </span>
-          <span className="gc-memory-tag">
-            ⚡ Rolling 100 Messages Memory
+          <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 font-medium text-foreground">
+            Rolling 100 messages
           </span>
         </div>
 
-        {/* System Alert Banner if disabled */}
         {systemAlert && (
-          <div className="gc-warning-banner" style={{ background: '#fef2f2', color: '#b91c1c' }}>
-            <AlertCircle size={16} />
-            <span>{systemAlert}</span>
+          <div className="flex items-center gap-2 bg-rose-500/10 px-4 py-2.5 text-sm font-medium text-rose-600 dark:text-rose-400">
+            <AlertCircle size={16} /> <span>{systemAlert}</span>
           </div>
         )}
 
-        {/* Rate Limit Warning */}
         {rateLimitWarning && (
-          <div className="gc-warning-banner">
-            <ShieldAlert size={16} />
-            <span>{rateLimitWarning}</span>
+          <div className="flex items-center gap-2 bg-amber-500/10 px-4 py-2.5 text-sm font-medium text-amber-700 dark:text-amber-400">
+            <ShieldAlert size={16} /> <span>{rateLimitWarning}</span>
           </div>
         )}
 
-        {/* Message Feed (Scrollable) */}
-        <div className="gc-messages-wrap" ref={scrollContainerRef} onScroll={handleScroll}>
+        {/* Messages Feed */}
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
+          className="relative flex-1 overflow-y-auto px-3 py-4 sm:px-5"
+        >
           {messages.length === 0 ? (
-            <div className="gc-empty-state">
-              <div className="gc-empty-icon">
-                <MessageSquare size={32} />
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-canvas text-primary">
+                <MessageSquare size={28} />
               </div>
-              <div className="gc-empty-title">Welcome to Global Chat</div>
-              <div className="gc-empty-desc">
-                Say hello! Start an instant conversation with collaborators from anywhere in the world.
-              </div>
+              <h2 className="m-0 text-lg font-semibold text-foreground">Welcome to Global Chat</h2>
+              <p className="m-0 max-w-sm text-sm text-muted">
+                Say hello and start an instant conversation with collaborators from anywhere.
+              </p>
             </div>
           ) : (
-            <ul className="gc-messages-list">
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {messages.map((item, idx) => {
                 if (item.isSystem) {
                   return (
-                    <li key={item._id || idx} className="gc-system-msg">
-                      {item.msg}
+                    <li key={item._id || idx} className="my-1 text-center text-xs font-medium text-muted">
+                      <span className="rounded-full bg-canvas px-3 py-1">{item.msg}</span>
                     </li>
                   );
                 }
 
-                const isSelf = item.guestId === currentUser.guestId || 
-                               item.username === currentUser.username;
+                const isSelf = item.guestId === currentUser.guestId || item.username === currentUser.username;
                 const isEditing = editingMessageId === item._id;
 
                 return (
-                  <li 
-                    key={item._id || idx} 
-                    className={`gc-message-row ${isSelf ? 'outgoing' : 'incoming'}`}
-                  >
-                    <div className="gc-meta-line">
-                      <span className="gc-sender-name" style={{ color: isSelf ? '#2563eb' : (item.color || '#475569') }}>
+                  <li key={item._id || idx} className={`flex flex-col gap-1 ${isSelf ? 'items-end' : 'items-start'}`}>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-semibold" style={{ color: isSelf ? 'var(--primary-color)' : (item.color || 'var(--text-muted)') }}>
                         {item.username} {isSelf && '(You)'}
                       </span>
-                      <span className="gc-timestamp">
+                      <span className="text-[11px] text-muted">
                         {formatTime(item.timestamp)}
-                        {item.edited && <span className="gc-edited-tag"> (edited)</span>}
+                        {item.edited && <span className="italic"> (edited)</span>}
                       </span>
 
-                      {/* Author Edit and Delete Action Buttons */}
                       {isSelf && !isEditing && item._id && (
-                        <div className="gc-msg-actions">
+                        <div className="inline-flex items-center gap-1">
                           <button
-                            className="gc-msg-action-btn edit"
-                            onClick={() => handleStartEdit(item)}
+                            type="button"
+                            onClick={() => { setEditingMessageId(item._id); setEditingText(item.msg); }}
                             title="Edit message"
+                            aria-label="Edit message"
+                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-muted hover:bg-canvas hover:text-foreground"
                           >
                             <Edit2 size={12} />
                           </button>
                           <button
-                            className="gc-msg-action-btn delete"
-                            onClick={() => handleDeleteMessage(item._id)}
+                            type="button"
+                            onClick={() => socketRef.current?.emit('delete-global-message', { messageId: item._id })}
                             title="Delete message"
+                            aria-label="Delete message"
+                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-muted hover:bg-rose-500/10 hover:text-rose-500"
                           >
                             <Trash2 size={12} />
                           </button>
@@ -435,84 +322,93 @@ export default function GlobalChat() {
                     </div>
 
                     {isEditing ? (
-                      <div className="gc-edit-wrap">
+                      <div className="flex w-full max-w-md flex-col gap-2 rounded-xl border border-border bg-canvas p-2.5">
                         <input
                           type="text"
-                          className="gc-edit-input"
                           value={editingText}
                           onChange={(e) => setEditingText(e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleSaveEdit(item._id);
-                            else if (e.key === 'Escape') handleCancelEdit();
+                            else if (e.key === 'Escape') { setEditingMessageId(null); setEditingText(''); }
                           }}
                           autoFocus
                           maxLength={MAX_MESSAGE_LEN}
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-foreground outline-none focus:border-primary"
                         />
-                        <div className="gc-edit-buttons">
-                          <button 
-                            className="gc-edit-btn save" 
-                            onClick={() => handleSaveEdit(item._id)} 
-                            title="Save changes (Enter)"
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleSaveEdit(item._id)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-none bg-primary px-3 py-1.5 text-xs font-semibold text-white"
                           >
-                            <Check size={12} />
-                            <span>Save</span>
+                            <Check size={12} /> Save
                           </button>
-                          <button 
-                            className="gc-edit-btn cancel" 
-                            onClick={handleCancelEdit} 
-                            title="Cancel (Esc)"
+                          <button
+                            type="button"
+                            onClick={() => { setEditingMessageId(null); setEditingText(''); }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-muted"
                           >
-                            <X size={12} />
-                            <span>Cancel</span>
+                            <X size={12} /> Cancel
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="gc-bubble">
+                      <div
+                        className={`max-w-[85%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed sm:max-w-[72%] ${
+                          isSelf
+                            ? 'bg-primary text-white'
+                            : 'border border-border bg-canvas text-foreground'
+                        }`}
+                      >
                         {renderMessageText(item.msg)}
                       </div>
                     )}
                   </li>
                 );
               })}
-              <div ref={messagesEndRef} style={{ height: 1 }} />
+              <div ref={messagesEndRef} className="h-px" />
             </ul>
           )}
 
-          {/* Floating Scroll to Bottom Badge */}
           {!isAtBottom && (
-            <button className="gc-scroll-bottom-btn" onClick={() => scrollToBottom(true)}>
+            <button
+              type="button"
+              onClick={() => scrollToBottom(true)}
+              className="sticky bottom-3 left-1/2 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-lg"
+            >
               <ArrowDown size={14} />
               <span>Latest</span>
-              {unreadCount > 0 && <span className="gc-badge-count">{unreadCount}</span>}
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] text-white">{unreadCount}</span>
+              )}
             </button>
           )}
         </div>
 
         {/* Input Bar */}
-        <footer className="gc-footer">
-          <form className="gc-input-form" onSubmit={handleSendMessage}>
-            <div className="gc-input-wrap">
+        <footer className="border-t border-border bg-canvas/70 px-3 py-2.5 pb-[max(10px,env(safe-area-inset-bottom,10px))] sm:px-4">
+          <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+            <div className="relative flex flex-1 items-center">
               <input
                 type="text"
-                className="gc-input"
-                placeholder="Type an anonymous message to everyone..."
+                placeholder="Type an anonymous message..."
                 value={inputMsg}
                 onChange={(e) => setInputMsg(e.target.value)}
-                onKeyDown={handleKeyDown}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
                 maxLength={MAX_MESSAGE_LEN}
-                autoFocus
+                className="w-full rounded-xl border border-border bg-surface py-2.5 pr-16 pl-4 text-base text-foreground outline-none transition focus:border-primary"
               />
-              <span className="gc-char-counter">
+              <span className="pointer-events-none absolute right-3 font-mono text-[10px] text-muted">
                 {inputMsg.length}/{MAX_MESSAGE_LEN}
               </span>
             </div>
 
-            <button 
-              type="submit" 
-              className="gc-send-btn" 
+            <button
+              type="submit"
               disabled={!inputMsg.trim() || !connected}
               title="Send to Global Chat"
+              aria-label="Send message"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-primary text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send size={17} />
             </button>
@@ -520,30 +416,39 @@ export default function GlobalChat() {
         </footer>
       </div>
 
-      {/* Nickname Change Modal */}
+      {/* Nickname Modal */}
       {showNickModal && (
-        <div className="gc-modal-backdrop" onClick={() => setShowNickModal(false)}>
-          <div className="gc-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3 className="gc-modal-title">Change Anonymous Nickname</h3>
-            <form onSubmit={handleSaveNickname}>
+        <div
+          onClick={() => setShowNickModal(false)}
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-2xl"
+          >
+            <h3 className="m-0 mb-4 text-lg font-bold text-foreground">Change Anonymous Nickname</h3>
+            <form onSubmit={handleSaveNickname} className="flex flex-col gap-3">
               <input
                 type="text"
-                className="gc-modal-input"
                 placeholder="Enter nickname (e.g. Cosmic Fox)"
                 value={newNickInput}
                 onChange={(e) => setNewNickInput(e.target.value)}
                 maxLength={30}
                 autoFocus
+                className="w-full rounded-xl border border-border bg-canvas px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
               />
-              <div className="gc-modal-actions">
-                <button 
-                  type="button" 
-                  className="gc-modal-btn-cancel"
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
                   onClick={() => setShowNickModal(false)}
+                  className="cursor-pointer rounded-xl border border-border bg-transparent px-4 py-2 text-sm font-semibold text-muted hover:text-foreground"
                 >
                   Cancel
                 </button>
-                <button type="submit" className="gc-modal-btn-save">
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-xl border-none bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+                >
                   Save Nickname
                 </button>
               </div>

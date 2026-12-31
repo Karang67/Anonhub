@@ -1,33 +1,22 @@
 /**
  * @file WhiteboardRoom.jsx
- * @description Dedicated real-time collaborative Whiteboard page for AnonHub.
- * Enables instant anonymous multiplayer drawing sessions without login,
- * automatic room URL generation, room sharing, online participant presence,
- * live cursors, and persistence.
+ * @description Dedicated real-time collaborative Whiteboard page styled with Tailwind CSS v4.
  */
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { 
-  Palette, Users, Share2, Copy, Check, Plus, Download, 
-  Trash2, Sparkles, HelpCircle, ArrowLeft, ExternalLink, QrCode, X, Pencil, ArrowRightLeft, LogOut, Grid
+import {
+  Palette, Users, Share2, Copy, Check, Plus, Download,
+  Trash2, X, Pencil, ArrowRightLeft, LogOut, Grid
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { initSocket, getCookie, setCookie } from '../services/socket';
 import { useFeatureAccess } from '../context/FeatureAccessContext';
 import WhiteboardCanvas from '../components/whiteboard/WhiteboardCanvas';
-import './WhiteboardRoom.css';
 
-// Helper to generate unique unpredictable room IDs like wb-7f91-xk24
 function generateRoomId() {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-  const part = (len) => {
-    let res = '';
-    for (let i = 0; i < len; i++) {
-      res += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return res;
-  };
+  const part = (len) => Array.from({ length: len }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
   return `wb-${part(4)}-${part(4)}`;
 }
 
@@ -36,20 +25,15 @@ export default function WhiteboardRoom() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const socketRef = useRef(null);
-  const { isFeatureVisible, can } = useFeatureAccess();
+  const { isFeatureVisible } = useFeatureAccess();
 
-  // User identity state
   const [currentUser, setCurrentUser] = useState(() => {
     const savedName = sessionStorage.getItem('trinetra-username') || sessionStorage.getItem('anonhub-username') || getCookie('trinetra-username') || getCookie('anonhub-username');
-    const randomNum = Math.floor(100 + Math.random() * 900);
-    const guestName = savedName || `Guest-${randomNum}`;
-    
-    // Save to cookies/session
+    const guestName = savedName || `Guest-${Math.floor(100 + Math.random() * 900)}`;
     sessionStorage.setItem('trinetra-username', guestName);
     sessionStorage.setItem('anonhub-username', guestName);
     setCookie('trinetra-username', guestName);
     setCookie('anonhub-username', guestName);
-
     return {
       username: guestName,
       color: ['#E11D48', '#2563EB', '#059669', '#D97706', '#7C3AED', '#DB2777', '#0284C7', '#0D9488'][Math.floor(Math.random() * 8)]
@@ -64,11 +48,10 @@ export default function WhiteboardRoom() {
   const [isGridMode, setIsGridMode] = useState(false);
   const editorInstanceRef = useRef(null);
 
-  // Export board as serialized JSON snapshot
   const handleExportJson = () => {
     if (!editorInstanceRef.current) return;
     try {
-      const snapshot = editorInstanceRef.current.toJSON();
+      const snapshot = editorInstanceRef.current.toJSON(['_wbId']);
       const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -77,25 +60,21 @@ export default function WhiteboardRoom() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      console.error("Export error:", e);
+      console.error('Export error:', e);
     }
   };
 
-  // Toggle Grid
   const handleToggleGrid = () => {
     const next = !isGridMode;
     setIsGridMode(next);
     if (editorInstanceRef.current) {
       const wrapper = editorInstanceRef.current.getElement?.()?.closest('.whiteboard-canvas-container');
-      if (wrapper) {
-        wrapper.classList.toggle('wb-grid', next);
-      }
+      if (wrapper) wrapper.classList.toggle('bg-[radial-gradient(circle,rgba(148,163,184,0.3)_1px,transparent_1px)]', next);
     }
   };
 
-  // Clear Board action
   const handleClearBoard = () => {
-    if (!window.confirm("Are you sure you want to clear the entire whiteboard? This will affect all participants.")) return;
+    if (!window.confirm('Are you sure you want to clear the entire whiteboard? This will affect all participants.')) return;
     if (editorInstanceRef.current) {
       const canvas = editorInstanceRef.current;
       canvas.clear();
@@ -105,20 +84,16 @@ export default function WhiteboardRoom() {
       canvas.backgroundColor = dark ? '#0f172a' : '#ffffff';
       canvas.requestRenderAll();
     }
-    if (socketRef.current) {
-      socketRef.current.emit('whiteboard-clear', { roomName });
-    }
+    socketRef.current?.emit('whiteboard-clear', { roomName });
   };
 
-  // Switch to another room ID
   const handleSwitchRoom = () => {
-    const targetRoom = prompt("Enter Room ID to open or join whiteboard:", roomName || '');
+    const targetRoom = prompt('Enter Room ID to open or join whiteboard:', roomName || '');
     if (targetRoom && targetRoom.trim() && targetRoom.trim() !== roomName) {
       navigate(`/whiteboard/${encodeURIComponent(targetRoom.trim())}`);
     }
   };
 
-  // If no room is specified in the URL, check active project or generate one
   const queryRoom = searchParams.get('room') || searchParams.get('project');
   useEffect(() => {
     if (!roomName) {
@@ -127,22 +102,19 @@ export default function WhiteboardRoom() {
         return;
       }
       const activeProject = sessionStorage.getItem('trinetra-active-project-room') || sessionStorage.getItem('anonhub-active-project-room') || getCookie('trinetra-active-project-room');
-      const newRoom = activeProject || generateRoomId();
-      navigate(`/whiteboard/${newRoom}`, { replace: true });
+      navigate(`/whiteboard/${activeProject || generateRoomId()}`, { replace: true });
     }
   }, [roomName, queryRoom, navigate]);
 
-  // Initialize socket instance
   useEffect(() => {
     if (!roomName) return;
-
     const socket = initSocket();
     socketRef.current = socket;
     setSocketReady(true);
 
     socket.on('set username', (assignedName) => {
       if (assignedName) {
-        setCurrentUser(prev => ({ ...prev, username: assignedName }));
+        setCurrentUser((prev) => ({ ...prev, username: assignedName }));
         sessionStorage.setItem('trinetra-username', assignedName);
         sessionStorage.setItem('anonhub-username', assignedName);
       }
@@ -153,23 +125,20 @@ export default function WhiteboardRoom() {
     };
   }, [roomName]);
 
-  // Generate QR Code when share modal is opened
   useEffect(() => {
     if (showShareModal && typeof window !== 'undefined') {
       QRCode.toDataURL(window.location.href, { width: 220, margin: 2, color: { dark: '#0f172a', light: '#ffffff' } })
-        .then(url => setQrCodeUrl(url))
-        .catch(err => console.error("QR Code Error:", err));
+        .then((url) => setQrCodeUrl(url))
+        .catch((err) => console.error('QR Code Error:', err));
     }
   }, [showShareModal]);
 
-  // Copy link handler
   const handleCopyLink = () => {
     const url = window.location.href;
-    navigator.clipboard.writeText(url).then(() => {
+    navigator.clipboard?.writeText(url).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     }).catch(() => {
-      // Fallback
       const input = document.createElement('input');
       input.value = url;
       document.body.appendChild(input);
@@ -181,10 +150,7 @@ export default function WhiteboardRoom() {
     });
   };
 
-  const handleNewBoard = () => {
-    const newRoom = generateRoomId();
-    navigate(`/whiteboard/${newRoom}`);
-  };
+  const handleNewBoard = () => navigate(`/whiteboard/${generateRoomId()}`);
 
   const handleLeaveRoom = () => {
     if (window.confirm(`Are you sure you want to exit whiteboard room "${roomName}"?`)) {
@@ -196,137 +162,105 @@ export default function WhiteboardRoom() {
   };
 
   const currentRoom = roomName || queryRoom || 'main';
+  const btnBase =
+    'inline-flex h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2 text-xs font-semibold text-white transition hover:bg-white/20 sm:h-8 sm:w-auto sm:px-2.5';
 
   return (
-    <div className="whiteboard-page-wrapper">
-      {/* Top Application Bar */}
-      <header className="whiteboard-header">
-        {/* Left: Branding & Room Identity */}
-        <div className="wb-header-left">
-          <div className="wb-brand-badge" onClick={() => navigate('/')} title="Back to Home">
-            <Palette className="wb-brand-icon" size={18} />
-            <span className="wb-brand-name">AnonHub</span>
-            <span className="wb-badge-pill">Whiteboard</span>
-          </div>
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-slate-950">
+      {/* Top Bar */}
+      <header className="flex min-h-[calc(52px+env(safe-area-inset-top,0px))] shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-slate-900/95 px-2.5 pt-[env(safe-area-inset-top,0px)] text-white backdrop-blur-xl sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            title="Back to Home"
+            className="inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-white"
+          >
+            <Palette size={18} className="shrink-0 text-primary" />
+            <span className="text-sm font-bold tracking-tight sm:text-base">Trinetra</span>
+            <span className="hidden rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase sm:inline-block">
+              Whiteboard
+            </span>
+          </button>
 
-          <div className="wb-room-tag" title="Click to switch or join any Room ID" onClick={handleSwitchRoom} style={{ cursor: 'pointer' }}>
-            <span className="wb-room-label">Room:</span>
-            <span className="wb-room-name">{currentRoom}</span>
-            <button 
-              onClick={(e) => { e.stopPropagation(); handleSwitchRoom(); }} 
-              title="Switch to a different room ID"
-              style={{ background: 'transparent', border: 'none', color: 'inherit', padding: '2px 4px', cursor: 'pointer', display: 'flex', alignItems: 'center', opacity: 0.85 }}
-            >
-              <Pencil size={11} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSwitchRoom}
+            title="Click to switch or join any Room ID"
+            className="inline-flex max-w-[115px] cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-white/20 sm:max-w-[200px]"
+          >
+            <span className="hidden text-slate-400 sm:inline">Room:</span>
+            <span className="truncate font-mono">{currentRoom}</span>
+            <Pencil size={11} className="shrink-0 opacity-80" />
+          </button>
         </div>
 
-        {/* Center: Connected Participants */}
+        {/* Center: Participants */}
         {isFeatureVisible('whiteboard.collaboration') && (
-          <div className="wb-header-center">
-            <div className="wb-roster-badge" title="Active collaborators online">
-              <Users size={14} className="wb-users-icon" />
-              <span className="wb-roster-count">{roster.length || 1} online</span>
+          <div className="hidden items-center gap-2 lg:flex">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-200">
+              <Users size={13} />
+              <span>{roster.length || 1} online</span>
             </div>
-
-            <div className="wb-participants-list">
+            <div className="flex items-center gap-1.5">
               {roster.slice(0, 4).map((p) => (
-                <div 
-                  key={p.id} 
-                  className={`wb-user-pill ${p.isSelf ? 'self' : ''}`}
+                <div
+                  key={p.id}
                   style={{ borderColor: p.color || '#2563EB' }}
-                  title={`${p.username} ${p.isSelf ? '(You)' : ''}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-slate-200"
                 >
-                  <span className="wb-user-dot" style={{ backgroundColor: p.color || '#2563EB' }} />
-                  <span className="wb-user-name">{p.username} {p.isSelf ? '(You)' : ''}</span>
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color || '#2563EB' }} />
+                  <span>{p.username} {p.isSelf ? '(You)' : ''}</span>
                 </div>
               ))}
               {roster.length > 4 && (
-                <div className="wb-user-overflow">+{roster.length - 4}</div>
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-slate-300">+{roster.length - 4}</span>
               )}
             </div>
           </div>
         )}
 
-        {/* Right: Actions */}
-        <div className="wb-header-right">
-          <button 
-            className="wb-action-btn wb-btn-switch"
-            onClick={handleSwitchRoom}
-            title="Open or join a different Room ID"
-          >
+        {/* Right: Actions (horizontally scrollable on narrow phones so nothing is hidden) */}
+        <div className="flex max-w-[62vw] items-center gap-1.5 overflow-x-auto [scrollbar-width:none] sm:max-w-none">
+          <button type="button" onClick={handleSwitchRoom} title="Switch Room" className={btnBase}>
             <ArrowRightLeft size={13} />
-            <span className="wb-btn-label">Switch Room</span>
+            <span className="hidden md:inline">Switch</span>
           </button>
-          <button 
-            className="wb-action-btn wb-btn-grid"
-            onClick={handleToggleGrid}
-            title={isGridMode ? 'Hide Grid' : 'Show Grid Dots'}
-          >
+          <button type="button" onClick={handleToggleGrid} title={isGridMode ? 'Hide Grid' : 'Show Grid'} className={btnBase}>
             <Grid size={13} />
-            <span className="wb-btn-label">{isGridMode ? 'Grid On' : 'Grid Off'}</span>
+            <span className="hidden md:inline">{isGridMode ? 'Grid On' : 'Grid'}</span>
           </button>
-
           {isFeatureVisible('whiteboard.export') && (
-            <button 
-              className="wb-action-btn wb-btn-export"
-              onClick={handleExportJson}
-              title="Download Canvas as JSON Snapshot"
-            >
+            <button type="button" onClick={handleExportJson} title="Export JSON" className={btnBase}>
               <Download size={14} />
-              <span className="wb-btn-label">Export JSON</span>
+              <span className="hidden md:inline">Export</span>
             </button>
           )}
-
-          <button 
-            className="wb-action-btn wb-btn-clear"
-            onClick={handleClearBoard}
-            title="Clear all drawings on this whiteboard"
-          >
+          <button type="button" onClick={handleClearBoard} title="Clear board" className={btnBase}>
             <Trash2 size={14} />
           </button>
-
-          <button 
-            className="wb-action-btn wb-btn-share"
-            onClick={() => setShowShareModal(true)}
-            title="Share Whiteboard Room URL"
-          >
+          <button type="button" onClick={() => setShowShareModal(true)} title="Share" className={`${btnBase} border-primary/40 bg-primary/25 hover:bg-primary/35`}>
             {copied ? <Check size={14} /> : <Share2 size={14} />}
-            <span className="wb-btn-label">{copied ? 'Link Copied!' : 'Share'}</span>
+            <span className="hidden md:inline">{copied ? 'Copied' : 'Share'}</span>
           </button>
-
-          <button 
-            className="wb-action-btn wb-btn-new"
-            onClick={handleNewBoard}
-            title="Start a fresh Whiteboard room"
-          >
+          <button type="button" onClick={handleNewBoard} title="New Board" className={btnBase}>
             <Plus size={14} />
-            <span className="wb-btn-label">New Board</span>
+            <span className="hidden md:inline">New</span>
           </button>
-
-          <button 
-            className="wb-action-btn wb-btn-leave"
+          <button
+            type="button"
             onClick={handleLeaveRoom}
             title="Exit Whiteboard Room"
-            style={{
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              color: '#ef4444',
-              borderColor: 'rgba(239, 68, 68, 0.35)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              fontWeight: 600
-            }}
+            className="inline-flex h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/15 px-2 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/25 sm:h-8 sm:w-auto sm:px-2.5"
           >
             <LogOut size={13} />
-            <span className="wb-btn-label">Exit</span>
+            <span className="hidden md:inline">Exit</span>
           </button>
         </div>
       </header>
 
-      {/* Main Collaborative Canvas Area */}
-      <main className="whiteboard-main-viewport">
+      {/* Main Canvas Viewport */}
+      <main className="relative min-h-0 flex-1 overflow-hidden">
         {socketReady && socketRef.current && (
           <WhiteboardCanvas
             roomName={currentRoom}
@@ -339,54 +273,69 @@ export default function WhiteboardRoom() {
         )}
       </main>
 
-      {/* Share Modal Dialog */}
+      {/* Share Modal */}
       {showShareModal && (
-        <div className="wb-modal-backdrop" onClick={() => setShowShareModal(false)}>
-          <div className="wb-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="wb-modal-header">
-              <div className="wb-modal-title">
-                <Share2 size={18} />
+        <div
+          onClick={() => setShowShareModal(false)}
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[calc(100dvh-32px)] w-full max-w-[440px] overflow-y-auto rounded-2xl border border-border bg-surface p-6 text-foreground shadow-2xl"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-base font-bold">
+                <Share2 size={18} className="text-primary" />
                 <span>Invite Collaborators</span>
               </div>
-              <button className="wb-modal-close" onClick={() => setShowShareModal(false)}>
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-muted hover:bg-canvas hover:text-foreground"
+              >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="wb-modal-body">
-              <p className="wb-modal-desc">
-                Anyone with this link can join this Whiteboard immediately and draw together with you in real time — <strong>no account or login required!</strong>
-              </p>
+            <p className="m-0 mb-4 text-sm leading-relaxed text-muted">
+              Anyone with this link can join this Whiteboard immediately and draw together in real time — <strong className="text-foreground">no account required.</strong>
+            </p>
 
-              <div className="wb-share-input-group">
-                <input 
-                  type="text" 
-                  readOnly 
-                  value={window.location.href}
-                  className="wb-share-input"
-                  onClick={(e) => e.target.select()}
-                />
-                <button 
-                  className={`wb-copy-btn ${copied ? 'copied' : ''}`}
-                  onClick={handleCopyLink}
-                >
-                  {copied ? <Check size={15} /> : <Copy size={15} />}
-                  <span>{copied ? 'Copied!' : 'Copy'}</span>
-                </button>
-              </div>
-
-              {qrCodeUrl && (
-                <div className="wb-qr-section">
-                  <div className="wb-qr-label">Or scan QR Code to join on phone/tablet:</div>
-                  <div className="wb-qr-box">
-                    <img src={qrCodeUrl} alt="Room QR Code" className="wb-qr-image" />
-                  </div>
-                </div>
-              )}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                readOnly
+                value={window.location.href}
+                onClick={(e) => e.target.select()}
+                className="min-w-0 flex-1 rounded-xl border border-border bg-canvas px-3 py-2.5 text-sm text-foreground outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border-none px-4 py-2.5 text-sm font-semibold text-white transition ${
+                  copied ? 'bg-emerald-600' : 'bg-primary hover:opacity-90'
+                }`}
+              >
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+                <span>{copied ? 'Copied!' : 'Copy'}</span>
+              </button>
             </div>
 
-            <div className="wb-modal-footer">
-              <button className="wb-modal-btn-done" onClick={() => setShowShareModal(false)}>
+            {qrCodeUrl && (
+              <div className="mt-5 flex flex-col items-center gap-2.5">
+                <span className="text-xs text-muted">Or scan QR Code to join on phone/tablet:</span>
+                <div className="rounded-xl border border-border bg-white p-2 shadow-sm">
+                  <img src={qrCodeUrl} alt="Room QR Code" className="block h-44 w-44" />
+                </div>
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                className="cursor-pointer rounded-xl border border-border bg-canvas px-5 py-2 text-sm font-semibold text-foreground hover:opacity-90"
+              >
                 Done
               </button>
             </div>
