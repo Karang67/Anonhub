@@ -412,20 +412,6 @@
   box-shadow: 0 6px 18px rgba(245, 158, 11, 0.15);
 }
 
-/* Hide tldraw watermark and license links in Project Workspace */
-.tlui-watermark,
-.tl-watermark,
-[data-testid="watermark"],
-.tlui-watermark-link,
-a[href*="tldraw.dev"],
-.tlui-debug-menu__watermark,
-.tlui-layout__watermark {
-  display: none !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  visibility: hidden !important;
-}
-
 
 /* ─────────────────────────────────────────────────────────────
    3. RIGHT COLLABORATION SIDEBAR
@@ -6255,4 +6241,4 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 }
 
-
+

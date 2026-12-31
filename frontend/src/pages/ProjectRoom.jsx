@@ -5398,7 +5398,7 @@ console.log("Stats result:", calculateStats(scores));
             </div>
           </div>
 
-          {/* Bottom Floating Status Bar - Hidden on sketch tab to prevent collision with tldraw canvas controls */}
+          {/* Bottom Floating Status Bar - Hidden on sketch tab to prevent collision with whiteboard toolbar */}
           {activeTab !== 'sketch' && (
             <div className="workspace-status-footer">
               <div className="status-pill-left">

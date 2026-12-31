@@ -68,7 +68,7 @@ export default function WhiteboardRoom() {
   const handleExportJson = () => {
     if (!editorInstanceRef.current) return;
     try {
-      const snapshot = editorInstanceRef.current.store.getSnapshot();
+      const snapshot = editorInstanceRef.current.toJSON();
       const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -83,20 +83,27 @@ export default function WhiteboardRoom() {
 
   // Toggle Grid
   const handleToggleGrid = () => {
-    if (!editorInstanceRef.current) return;
     const next = !isGridMode;
     setIsGridMode(next);
-    editorInstanceRef.current.updateInstanceState({ isGridMode: next });
+    if (editorInstanceRef.current) {
+      const wrapper = editorInstanceRef.current.getElement?.()?.closest('.whiteboard-canvas-container');
+      if (wrapper) {
+        wrapper.classList.toggle('wb-grid', next);
+      }
+    }
   };
 
   // Clear Board action
   const handleClearBoard = () => {
     if (!window.confirm("Are you sure you want to clear the entire whiteboard? This will affect all participants.")) return;
     if (editorInstanceRef.current) {
-      const shapeIds = Array.from(editorInstanceRef.current.getCurrentPageShapeIds());
-      if (shapeIds.length > 0) {
-        editorInstanceRef.current.deleteShapes(shapeIds);
-      }
+      const canvas = editorInstanceRef.current;
+      canvas.clear();
+      const dark = ['dark', 'dracula', 'cyberpunk', 'ocean', 'midnight'].includes(
+        document.documentElement.getAttribute('data-theme') || 'modern'
+      );
+      canvas.backgroundColor = dark ? '#0f172a' : '#ffffff';
+      canvas.requestRenderAll();
     }
     if (socketRef.current) {
       socketRef.current.emit('whiteboard-clear', { roomName });

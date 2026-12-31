@@ -1,184 +1,376 @@
 /**
  * @file WhiteboardCanvas.jsx
- * @description Modern real-time collaborative Whiteboard component powered by tldraw.
- * Features full freehand drawing, geometric shapes, sticky notes, arrows, text,
- * infinite canvas, pan/zoom, undo/redo, real-time multiplayer differential syncing,
- * live peer cursors, anonymous guest presence, and auto-persistence.
+ * @description Real-time collaborative Whiteboard component powered by Fabric.js v7.
+ * Zero license key required — works seamlessly on localhost and all production domains.
+ * Supports freehand pen, shapes (rect/circle/line), text, sticky notes, undo/redo,
+ * PNG export, clear, live multiplayer sync via Socket.IO, and remote peer cursors.
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Tldraw, loadSnapshot } from 'tldraw';
-import 'tldraw/tldraw.css';
-import { Wifi, WifiOff, Users, Share2, Download, Trash2, Check, Copy } from 'lucide-react';
+import { Canvas, PencilBrush, Rect, Circle, Line, IText } from 'fabric';
+import {
+  MousePointer2,
+  Pen,
+  Minus,
+  Square,
+  Circle as CircleIcon,
+  Type,
+  StickyNote,
+  Eraser,
+  Undo2,
+  Redo2,
+  Trash2,
+  Download
+} from 'lucide-react';
 import { initSocket } from '../../services/socket';
 import './WhiteboardCanvas.css';
 
-export default function WhiteboardCanvas({ 
-  roomName, 
-  socket, 
+const PRESET_COLORS = [
+  '#e11d48',
+  '#2563eb',
+  '#10b981',
+  '#f59e0b',
+  '#8b5cf6',
+  '#0f172a',
+  '#ffffff'
+];
+
+const DARK_THEMES = new Set(['dark', 'dracula', 'cyberpunk', 'ocean', 'midnight']);
+
+function isDarkThemeActive() {
+  const t = document.documentElement.getAttribute('data-theme') || 'modern';
+  return DARK_THEMES.has(t);
+}
+
+function isValidFabricSnapshot(parsed) {
+  return Boolean(parsed && typeof parsed === 'object' && Array.isArray(parsed.objects));
+}
+
+export default function WhiteboardCanvas({
+  roomName,
+  socket,
   currentUser,
   onRosterUpdate,
   onEditorMount,
   readOnly = false,
-  height = '100%' 
+  height = '100%'
 }) {
-  const editorRef = useRef(null);
+  const containerRef = useRef(null);
+  const canvasElRef = useRef(null);
+  const fabricRef = useRef(null);
   const socketInstanceRef = useRef(null);
+
   if (!socketInstanceRef.current) {
     socketInstanceRef.current = socket && socket.connected ? socket : initSocket();
   }
   const activeSocket = socketInstanceRef.current;
 
-  useEffect(() => {
-    if (activeSocket && !activeSocket.connected) {
-      activeSocket.connect();
-    }
-  }, [activeSocket]);
-
   const [isConnected, setIsConnected] = useState(false);
-  const [peers, setPeers] = useState([]); 
-  const [remoteCursors, setRemoteCursors] = useState({});
-  const [initialLoaded, setInitialLoaded] = useState(false);
   const [saveIndicator, setSaveIndicator] = useState('Saved');
-  const [activeTheme, setActiveTheme] = useState('dark');
-  const cursorCleanupTimers = useRef(new Map());
+  const [activeTool, setActiveTool] = useState('pen'); // select | pen | line | rect | circle | text | note | eraser
+  const [strokeColor, setStrokeColor] = useState(() => (isDarkThemeActive() ? '#ffffff' : '#0f172a'));
+  const [brushSize, setBrushSize] = useState(3);
+  const [isDark, setIsDark] = useState(() => isDarkThemeActive());
+  const [remoteCursors, setRemoteCursors] = useState({});
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const historyRef = useRef([]);
+  const historyIdxRef = useRef(-1);
+  const isRestoringRef = useRef(false);
+  const cursorTimersRef = useRef(new Map());
+  const saveTimerRef = useRef(null);
+  const activeToolRef = useRef(activeTool);
+  const strokeColorRef = useRef(strokeColor);
+  const brushSizeRef = useRef(brushSize);
+  const readOnlyRef = useRef(readOnly);
+  const isDarkRef = useRef(isDark);
+
+  useEffect(() => { activeToolRef.current = activeTool; }, [activeTool]);
+  useEffect(() => { strokeColorRef.current = strokeColor; }, [strokeColor]);
+  useEffect(() => { brushSizeRef.current = brushSize; }, [brushSize]);
+  useEffect(() => { readOnlyRef.current = readOnly; }, [readOnly]);
+  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
   // Listen for global theme changes
   useEffect(() => {
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'modern';
-    setActiveTheme(currentTheme === 'dark' || currentTheme === 'dracula' || currentTheme === 'cyberpunk' || currentTheme === 'midnight' ? 'dark' : 'light');
-
-    const handleThemeChange = (e) => {
-      const t = e.detail?.theme || 'modern';
-      setActiveTheme(t === 'dark' || t === 'dracula' || t === 'cyberpunk' || t === 'midnight' ? 'dark' : 'light');
+    const syncTheme = () => {
+      const dark = isDarkThemeActive();
+      setIsDark(dark);
+      if (fabricRef.current) {
+        fabricRef.current.backgroundColor = dark ? '#0f172a' : '#ffffff';
+        fabricRef.current.requestRenderAll();
+      }
     };
-    window.addEventListener('themeChanged', handleThemeChange);
-    return () => window.removeEventListener('themeChanged', handleThemeChange);
+    syncTheme();
+    window.addEventListener('themeChanged', syncTheme);
+    return () => window.removeEventListener('themeChanged', syncTheme);
   }, []);
 
-  const pendingSnapshotRef = useRef(null);
+  const pushHistory = useCallback((jsonStr) => {
+    const next = historyRef.current.slice(0, historyIdxRef.current + 1);
+    if (next[next.length - 1] === jsonStr) return;
+    next.push(jsonStr);
+    if (next.length > 40) next.shift();
+    historyRef.current = next;
+    historyIdxRef.current = next.length - 1;
+    setCanUndo(historyIdxRef.current > 0);
+    setCanRedo(false);
+  }, []);
 
-  // Helper to verify if snapshot contains actual drawn shapes
-  const hasValidShapes = (snapshot) => {
-    if (!snapshot || !snapshot.store) return false;
-    return Object.keys(snapshot.store).some(key => key.startsWith('shape:'));
-  };
-
-  // Helper to safely load snapshot into editor
-  const applySnapshotToEditor = useCallback((editor, snapshotData) => {
-    if (!editor || !snapshotData || !hasValidShapes(snapshotData)) return;
+  const broadcastSnapshot = useCallback((canvas) => {
+    if (!canvas || isRestoringRef.current) return;
     try {
-      if (typeof editor.store.loadStoreSnapshot === 'function') {
-        editor.store.loadStoreSnapshot(snapshotData);
-      } else if (typeof loadSnapshot === 'function') {
-        loadSnapshot(editor.store, snapshotData);
+      const jsonObj = canvas.toJSON();
+      const jsonStr = JSON.stringify(jsonObj);
+      pushHistory(jsonStr);
+      try {
+        localStorage.setItem(`wb_fabric_${roomName}`, jsonStr);
+      } catch (_) {}
+
+      if (activeSocket && activeSocket.connected) {
+        setSaveIndicator('Saving...');
+        activeSocket.emit('whiteboard-changes', {
+          roomName,
+          changes: { type: 'full' },
+          snapshot: jsonStr
+        });
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = setTimeout(() => setSaveIndicator('Saved'), 500);
       }
     } catch (err) {
-      console.warn('[WHITEBOARD] Error loading store snapshot:', err);
+      console.warn('[WHITEBOARD] Snapshot error:', err);
+    }
+  }, [activeSocket, roomName, pushHistory]);
+
+  const loadSnapshotData = useCallback((canvas, rawSnapshot, saveToHistory = true) => {
+    if (!canvas || !rawSnapshot || rawSnapshot === '{}') return;
+    try {
+      const parsed = typeof rawSnapshot === 'string' ? JSON.parse(rawSnapshot) : rawSnapshot;
+      if (!isValidFabricSnapshot(parsed)) return;
+      isRestoringRef.current = true;
+      canvas.loadFromJSON(parsed).then(() => {
+        canvas.backgroundColor = isDarkRef.current ? '#0f172a' : '#ffffff';
+        canvas.requestRenderAll();
+        isRestoringRef.current = false;
+        if (saveToHistory) {
+          pushHistory(JSON.stringify(parsed));
+        }
+      }).catch((err) => {
+        isRestoringRef.current = false;
+        console.warn('[WHITEBOARD] loadFromJSON warning:', err);
+      });
+    } catch (err) {
+      isRestoringRef.current = false;
+      console.warn('[WHITEBOARD] Snapshot parse warning:', err);
+    }
+  }, [pushHistory]);
+
+  // Apply tool settings to Fabric canvas
+  const applyToolToCanvas = useCallback((canvas, tool, color, width, isRO) => {
+    if (!canvas) return;
+    if (isRO) {
+      canvas.isDrawingMode = false;
+      canvas.selection = false;
+      canvas.skipTargetFind = true;
+      return;
+    }
+
+    canvas.skipTargetFind = false;
+    if (tool === 'pen') {
+      canvas.isDrawingMode = true;
+      canvas.selection = false;
+      const brush = new PencilBrush(canvas);
+      brush.color = color;
+      brush.width = width;
+      canvas.freeDrawingBrush = brush;
+    } else if (tool === 'eraser') {
+      canvas.isDrawingMode = true;
+      canvas.selection = false;
+      const brush = new PencilBrush(canvas);
+      brush.color = isDarkRef.current ? '#0f172a' : '#ffffff';
+      brush.width = Math.max(width * 4, 16);
+      canvas.freeDrawingBrush = brush;
+    } else if (tool === 'select') {
+      canvas.isDrawingMode = false;
+      canvas.selection = true;
+    } else {
+      canvas.isDrawingMode = false;
+      canvas.selection = false;
     }
   }, []);
 
-  // Handle tldraw mount
-  const handleMount = useCallback((editor) => {
-    editorRef.current = editor;
+  // Initialize Fabric.js Canvas
+  useEffect(() => {
+    if (!canvasElRef.current || !containerRef.current) return;
 
-    // Apply user name and color to tldraw user preferences
+    const rect = containerRef.current.getBoundingClientRect();
+    const initW = Math.max(Math.floor(rect.width), 300);
+    const initH = Math.max(Math.floor(rect.height), 300);
+
+    const canvas = new Canvas(canvasElRef.current, {
+      width: initW,
+      height: initH,
+      backgroundColor: isDarkRef.current ? '#0f172a' : '#ffffff',
+      preserveObjectStacking: true
+    });
+
+    fabricRef.current = canvas;
+    applyToolToCanvas(canvas, activeToolRef.current, strokeColorRef.current, brushSizeRef.current, readOnlyRef.current);
+
+    // Seed empty state into history
+    pushHistory(JSON.stringify(canvas.toJSON()));
+
+    // Restore local cache if present
     try {
-      editor.user.updateUserPreferences({
-        name: currentUser?.username || 'Guest',
-        color: currentUser?.color || '#2563EB'
-      });
-    } catch (e) {}
-
-    if (readOnly) {
-      editor.updateInstanceState({ isReadonly: true });
-    }
-
-    // 1. If server snapshot with shapes is pending, load it
-    if (pendingSnapshotRef.current && hasValidShapes(pendingSnapshotRef.current)) {
-      applySnapshotToEditor(editor, pendingSnapshotRef.current);
-    } else {
-      // 2. Check if local cache has shapes
-      try {
-        const localCached = localStorage.getItem(`wb_snap_${roomName}`);
-        if (localCached) {
-          const parsed = JSON.parse(localCached);
-          if (hasValidShapes(parsed)) {
-            applySnapshotToEditor(editor, parsed);
-          }
-        }
-      } catch (e) {}
-    }
-
-    // 3. Sync initial shapes to server if editor already has drawings
-    setTimeout(() => {
-      try {
-        const currentSnap = editor.store.getStoreSnapshot();
-        if (hasValidShapes(currentSnap) && activeSocket && activeSocket.connected) {
-          activeSocket.emit('whiteboard-changes', {
-            roomName,
-            changes: { added: {}, updated: {}, removed: {} },
-            snapshot: currentSnap
-          });
-        }
-      } catch (e) {}
-    }, 500);
+      const cached = localStorage.getItem(`wb_fabric_${roomName}`);
+      if (cached) {
+        loadSnapshotData(canvas, cached, true);
+      }
+    } catch (_) {}
 
     if (onEditorMount) {
-      onEditorMount(editor);
+      onEditorMount(canvas);
     }
 
-    // Subscribe to local drawing and shape modifications
-    const unlisten = editor.store.listen((entry) => {
-      if (entry.source === 'user') {
-        const { added, updated, removed } = entry.changes;
-        const hasChanges = Object.keys(added).length > 0 || Object.keys(updated).length > 0 || Object.keys(removed).length > 0;
-        
-        if (hasChanges) {
-          let snapshot = null;
-          try {
-            if (typeof editor.store.getStoreSnapshot === 'function') {
-              snapshot = editor.store.getStoreSnapshot();
-            } else if (typeof editor.store.getSnapshot === 'function') {
-              snapshot = editor.store.getSnapshot();
-            }
-            if (snapshot) {
-              pendingSnapshotRef.current = snapshot;
-              localStorage.setItem(`wb_snap_${roomName}`, JSON.stringify(snapshot));
-            }
-          } catch (e) {}
+    // Shape / Text placement handler
+    const onMouseDown = (opt) => {
+      if (readOnlyRef.current) return;
+      const tool = activeToolRef.current;
+      if (tool === 'pen' || tool === 'select' || tool === 'eraser') return;
 
-          if (activeSocket && activeSocket.connected) {
-            setSaveIndicator('Saving...');
-            activeSocket.emit('whiteboard-changes', {
-              roomName,
-              changes: { added, updated, removed },
-              snapshot
-            });
-            setTimeout(() => setSaveIndicator('Saved'), 600);
-          }
-        }
+      // Ignore click on existing object when editing text
+      if (opt.target && tool === 'text') return;
+
+      const pointer = canvas.getScenePoint ? canvas.getScenePoint(opt.e) : canvas.getPointer(opt.e);
+      const color = strokeColorRef.current;
+      const size = brushSizeRef.current;
+      let created = null;
+
+      if (tool === 'rect') {
+        created = new Rect({
+          left: pointer.x - 50,
+          top: pointer.y - 35,
+          width: 100,
+          height: 70,
+          fill: 'transparent',
+          stroke: color,
+          strokeWidth: size,
+          rx: 6,
+          ry: 6
+        });
+      } else if (tool === 'circle') {
+        created = new Circle({
+          left: pointer.x - 40,
+          top: pointer.y - 40,
+          radius: 40,
+          fill: 'transparent',
+          stroke: color,
+          strokeWidth: size
+        });
+      } else if (tool === 'line') {
+        created = new Line([pointer.x - 50, pointer.y, pointer.x + 50, pointer.y], {
+          stroke: color,
+          strokeWidth: size
+        });
+      } else if (tool === 'text') {
+        created = new IText('Type here', {
+          left: pointer.x,
+          top: pointer.y,
+          fill: color,
+          fontSize: 20,
+          fontFamily: 'Inter, system-ui, sans-serif'
+        });
+      } else if (tool === 'note') {
+        created = new IText('Sticky note', {
+          left: pointer.x - 60,
+          top: pointer.y - 40,
+          fill: '#1e293b',
+          backgroundColor: '#fef08a',
+          fontSize: 16,
+          padding: 12,
+          fontFamily: 'Inter, system-ui, sans-serif'
+        });
       }
-    }, { scope: 'all' });
+
+      if (created) {
+        canvas.add(created);
+        canvas.setActiveObject(created);
+        if ((tool === 'text' || tool === 'note') && typeof created.enterEditing === 'function') {
+          created.enterEditing();
+          created.selectAll?.();
+        }
+        canvas.requestRenderAll();
+        setActiveTool('select');
+        broadcastSnapshot(canvas);
+      }
+    };
+
+    const onMouseMove = (opt) => {
+      if (!activeSocket || !activeSocket.connected || !roomName) return;
+      try {
+        const pointer = canvas.getScenePoint ? canvas.getScenePoint(opt.e) : canvas.getPointer(opt.e);
+        if (pointer) {
+          activeSocket.emit('whiteboard-presence', {
+            roomName,
+            presence: { x: pointer.x, y: pointer.y }
+          });
+        }
+      } catch (_) {}
+    };
+
+    const onPathOrObjectChange = () => {
+      if (!isRestoringRef.current && !readOnlyRef.current) {
+        broadcastSnapshot(canvas);
+      }
+    };
+
+    canvas.on('mouse:down', onMouseDown);
+    canvas.on('mouse:move', onMouseMove);
+    canvas.on('path:created', onPathOrObjectChange);
+    canvas.on('object:modified', onPathOrObjectChange);
+    canvas.on('object:removed', onPathOrObjectChange);
+
+    // Responsive auto-resize via ResizeObserver
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.max(Math.floor(entry.contentRect.width), 200);
+        const h = Math.max(Math.floor(entry.contentRect.height), 200);
+        canvas.setDimensions({ width: w, height: h });
+        canvas.requestRenderAll();
+      }
+    });
+    resizeObserver.observe(containerRef.current);
+
+    // Delete selected object with Backspace/Delete key
+    const handleKeyDown = (e) => {
+      if (readOnlyRef.current) return;
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      const activeObj = canvas.getActiveObject();
+      if (!activeObj || activeObj.isEditing) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      canvas.remove(activeObj);
+      canvas.discardActiveObject();
+      canvas.requestRenderAll();
+    };
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      unlisten();
+      window.removeEventListener('keydown', handleKeyDown);
+      resizeObserver.disconnect();
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      canvas.dispose();
+      fabricRef.current = null;
     };
-  }, [roomName, activeSocket, currentUser, activeTheme, readOnly, onEditorMount, applySnapshotToEditor]);
+  }, [roomName, applyToolToCanvas, broadcastSnapshot, loadSnapshotData, onEditorMount, pushHistory, activeSocket]);
 
-  // Update user preferences when currentUser changes
+  // Update brush/tool whenever settings change
   useEffect(() => {
-    if (editorRef.current && currentUser) {
-      try {
-        editorRef.current.user.updateUserPreferences({
-          name: currentUser.username || 'Guest',
-          color: currentUser.color || '#2563EB'
-        });
-      } catch (e) {}
-    }
-  }, [currentUser]);
+    applyToolToCanvas(fabricRef.current, activeTool, strokeColor, brushSize, readOnly);
+  }, [activeTool, strokeColor, brushSize, readOnly, isDark, applyToolToCanvas]);
 
-  // Setup Socket.IO synchronization listeners
+  // Socket.IO multiplayer sync
   useEffect(() => {
     if (!activeSocket || !roomName) return;
 
@@ -197,80 +389,27 @@ export default function WhiteboardCanvas({
       setIsConnected(false);
     };
 
-    // Initial snapshot receipt from server
     const onInit = (data) => {
-      if (data && data.snapshot && data.snapshot !== '{}') {
-        try {
-          const parsed = typeof data.snapshot === 'string' ? JSON.parse(data.snapshot) : data.snapshot;
-          if (hasValidShapes(parsed)) {
-            pendingSnapshotRef.current = parsed;
-            try {
-              localStorage.setItem(`wb_snap_${roomName}`, JSON.stringify(parsed));
-            } catch (e) {}
-            if (editorRef.current) {
-              applySnapshotToEditor(editorRef.current, parsed);
-            }
-          } else if (editorRef.current) {
-            const currentSnap = editorRef.current.store.getStoreSnapshot();
-            if (hasValidShapes(currentSnap)) {
-              activeSocket.emit('whiteboard-changes', {
-                roomName,
-                changes: { added: {}, updated: {}, removed: {} },
-                snapshot: currentSnap
-              });
-            }
-          }
-        } catch (err) {
-          console.warn('[WHITEBOARD] Error loading initial snapshot:', err);
-        }
-      }
-      setInitialLoaded(true);
-    };
-
-    // Differential changes from remote peers
-    const onRemoteChanges = ({ changes, senderId }) => {
-      if (senderId === activeSocket.id || !editorRef.current) return;
-      try {
-        editorRef.current.store.mergeRemoteChanges(() => {
-          if (changes.added && Object.keys(changes.added).length > 0) {
-            editorRef.current.store.put(Object.values(changes.added));
-          }
-          if (changes.updated && Object.keys(changes.updated).length > 0) {
-            editorRef.current.store.put(Object.values(changes.updated).map(([_, to]) => to));
-          }
-          if (changes.removed && Object.keys(changes.removed).length > 0) {
-            editorRef.current.store.remove(Object.keys(changes.removed));
-          }
-        });
-        try {
-          const newSnap = editorRef.current.store.getStoreSnapshot();
-          localStorage.setItem(`wb_snap_${roomName}`, JSON.stringify(newSnap));
-        } catch (e) {}
-      } catch (err) {
-        console.warn('[WHITEBOARD] Remote changes merge warning:', err);
+      if (data && data.snapshot && data.snapshot !== '{}' && fabricRef.current) {
+        loadSnapshotData(fabricRef.current, data.snapshot, true);
       }
     };
 
-    // Peer cursors presence
+    const onRemoteChanges = ({ snapshot, senderId }) => {
+      if (senderId === activeSocket.id || !fabricRef.current || !snapshot) return;
+      loadSnapshotData(fabricRef.current, snapshot, false);
+    };
+
     const onRemotePresence = (data) => {
       if (!data || data.userId === activeSocket.id || !data.presence) return;
-
       const { userId, username, color, presence } = data;
-
       setRemoteCursors((prev) => ({
         ...prev,
-        [userId]: {
-          x: presence.x,
-          y: presence.y,
-          username: username || 'Guest',
-          color: color || '#2563EB',
-          lastSeen: Date.now()
-        }
+        [userId]: { x: presence.x, y: presence.y, username: username || 'Guest', color: color || '#2563eb' }
       }));
 
-      // Prune inactive cursor after 4 seconds of silence
-      if (cursorCleanupTimers.current.has(userId)) {
-        clearTimeout(cursorCleanupTimers.current.get(userId));
+      if (cursorTimersRef.current.has(userId)) {
+        clearTimeout(cursorTimersRef.current.get(userId));
       }
       const timer = setTimeout(() => {
         setRemoteCursors((prev) => {
@@ -279,12 +418,10 @@ export default function WhiteboardCanvas({
           return next;
         });
       }, 4000);
-      cursorCleanupTimers.current.set(userId, timer);
+      cursorTimersRef.current.set(userId, timer);
     };
 
-    // Peer user list
     const onUsers = (userList) => {
-      setPeers(userList || []);
       if (onRosterUpdate) onRosterUpdate(userList || []);
     };
 
@@ -297,10 +434,15 @@ export default function WhiteboardCanvas({
     };
 
     const onCleared = ({ senderId }) => {
-      if (senderId !== activeSocket.id && editorRef.current) {
-        editorRef.current.selectAll();
-        editorRef.current.deleteShapes(editorRef.current.getSelectedShapeIds());
-      }
+      if (senderId === activeSocket.id || !fabricRef.current) return;
+      isRestoringRef.current = true;
+      fabricRef.current.clear();
+      fabricRef.current.backgroundColor = isDarkRef.current ? '#0f172a' : '#ffffff';
+      fabricRef.current.requestRenderAll();
+      isRestoringRef.current = false;
+      try {
+        localStorage.removeItem(`wb_fabric_${roomName}`);
+      } catch (_) {}
     };
 
     activeSocket.on('connect', onConnect);
@@ -312,7 +454,6 @@ export default function WhiteboardCanvas({
     activeSocket.on('whiteboard-user-left', onUserLeft);
     activeSocket.on('whiteboard-cleared', onCleared);
 
-    // If socket is already connected, join immediately
     if (activeSocket.connected) {
       onConnect();
     } else {
@@ -329,135 +470,199 @@ export default function WhiteboardCanvas({
       activeSocket.off('whiteboard-user-left', onUserLeft);
       activeSocket.off('whiteboard-cleared', onCleared);
       activeSocket.emit('leave whiteboard', { roomName });
+      cursorTimersRef.current.forEach((t) => clearTimeout(t));
+      cursorTimersRef.current.clear();
     };
-  }, [activeSocket, roomName, currentUser, onRosterUpdate, applySnapshotToEditor]);
+  }, [activeSocket, roomName, currentUser, onRosterUpdate, loadSnapshotData]);
 
-  // Pointer move broadcaster for multiplayer presence
-  const handlePointerMove = useCallback((e) => {
-    if (!editorRef.current || !activeSocket || !activeSocket.connected || !roomName) return;
+  const handleUndo = () => {
+    if (!fabricRef.current || historyIdxRef.current <= 0) return;
+    historyIdxRef.current -= 1;
+    const snap = historyRef.current[historyIdxRef.current];
+    setCanUndo(historyIdxRef.current > 0);
+    setCanRedo(historyIdxRef.current < historyRef.current.length - 1);
+    loadSnapshotData(fabricRef.current, snap, false);
+    if (activeSocket && activeSocket.connected) {
+      activeSocket.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
+    }
+  };
+
+  const handleRedo = () => {
+    if (!fabricRef.current || historyIdxRef.current >= historyRef.current.length - 1) return;
+    historyIdxRef.current += 1;
+    const snap = historyRef.current[historyIdxRef.current];
+    setCanUndo(historyIdxRef.current > 0);
+    setCanRedo(historyIdxRef.current < historyRef.current.length - 1);
+    loadSnapshotData(fabricRef.current, snap, false);
+    if (activeSocket && activeSocket.connected) {
+      activeSocket.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
+    }
+  };
+
+  const handleClear = () => {
+    if (!fabricRef.current || readOnly) return;
+    if (!window.confirm('Clear the entire whiteboard for everyone?')) return;
+    isRestoringRef.current = true;
+    fabricRef.current.clear();
+    fabricRef.current.backgroundColor = isDarkRef.current ? '#0f172a' : '#ffffff';
+    fabricRef.current.requestRenderAll();
+    isRestoringRef.current = false;
+    pushHistory(JSON.stringify(fabricRef.current.toJSON()));
     try {
-      const pagePoint = editorRef.current.inputs?.currentPagePoint;
-      if (pagePoint) {
-        activeSocket.emit('whiteboard-presence', {
-          roomName,
-          presence: {
-            x: pagePoint.x,
-            y: pagePoint.y
-          }
-        });
-      }
-    } catch (err) {}
-  }, [activeSocket, roomName]);
+      localStorage.removeItem(`wb_fabric_${roomName}`);
+    } catch (_) {}
+    if (activeSocket && activeSocket.connected) {
+      activeSocket.emit('whiteboard-clear', { roomName });
+    }
+  };
+
+  const handleExportPng = () => {
+    if (!fabricRef.current) return;
+    try {
+      const dataUrl = fabricRef.current.toDataURL({ format: 'png', multiplier: 2 });
+      const link = document.createElement('a');
+      link.download = `whiteboard-${roomName || 'sketch'}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.warn('[WHITEBOARD] Export error:', err);
+    }
+  };
+
+  const tools = [
+    { id: 'select', label: 'Select', icon: MousePointer2 },
+    { id: 'pen', label: 'Pen', icon: Pen },
+    { id: 'line', label: 'Line', icon: Minus },
+    { id: 'rect', label: 'Rectangle', icon: Square },
+    { id: 'circle', label: 'Circle', icon: CircleIcon },
+    { id: 'text', label: 'Text', icon: Type },
+    { id: 'note', label: 'Note', icon: StickyNote },
+    { id: 'eraser', label: 'Eraser', icon: Eraser }
+  ];
 
   return (
-    <div 
-      className="whiteboard-canvas-container" 
+    <div
+      ref={containerRef}
+      className={`whiteboard-canvas-container ${isDark ? 'wb-dark' : 'wb-light'}`}
       style={{ height, position: 'relative', width: '100%', overflow: 'hidden' }}
-      onPointerMove={handlePointerMove}
     >
       {/* Real-time Status Badge */}
       <div className="whiteboard-status-badge">
         <div className={`status-dot ${isConnected ? 'connected' : 'connecting'}`} />
         <span>{isConnected ? 'Live Sync' : 'Connecting...'}</span>
-        <span className="save-indicator">• {saveIndicator}</span>
+        <span className="save-indicator">&bull; {saveIndicator}</span>
       </div>
 
-      {/* Main tldraw canvas */}
-      <div style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}>
-        <Tldraw 
-          persistenceKey={`anonhub_wb_${roomName}`}
-          onMount={handleMount}
-          autoFocus={false}
-        />
-      </div>
+      {/* Fabric.js Canvas */}
+      <canvas ref={canvasElRef} className="wb-fabric-el" />
 
-      {/* Render Multiplayer Cursors Overlay */}
-      <RemoteCursorsOverlay editorRef={editorRef} remoteCursors={remoteCursors} />
-    </div>
-  );
-}
-
-/**
- * Overlay component to convert canvas page coordinates to screen viewport coordinates
- * and render multiplayer cursor tags for remote peers.
- */
-function RemoteCursorsOverlay({ editorRef, remoteCursors }) {
-  const [, setTick] = useState(0);
-
-  // Re-render cursors smoothly with requestAnimationFrame during viewport pans/zooms
-  useEffect(() => {
-    let animId;
-    const loop = () => {
-      setTick((t) => (t + 1) % 1000);
-      animId = requestAnimationFrame(loop);
-    };
-    animId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(animId);
-  }, []);
-
-  const cursorEntries = Object.entries(remoteCursors);
-  if (cursorEntries.length === 0 || !editorRef.current) return null;
-
-  return (
-    <div className="remote-cursors-layer" style={{ pointerEvents: 'none', position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 999 }}>
-      {cursorEntries.map(([userId, cursor]) => {
-        let screenPoint = { x: -100, y: -100 };
-        try {
-          if (editorRef.current && typeof editorRef.current.pageToViewport === 'function') {
-            screenPoint = editorRef.current.pageToViewport({ x: cursor.x, y: cursor.y });
-          }
-        } catch (e) {}
-
-        if (screenPoint.x < -50 || screenPoint.y < -50) return null;
-
-        return (
+      {/* Remote Peer Cursors */}
+      <div className="remote-cursors-layer" aria-hidden="true">
+        {Object.entries(remoteCursors).map(([userId, cursor]) => (
           <div
             key={userId}
             className="remote-cursor-item"
-            style={{
-              position: 'absolute',
-              left: `${screenPoint.x}px`,
-              top: `${screenPoint.y}px`,
-              transform: 'translate(0, 0)',
-              transition: 'left 0.08s ease-out, top 0.08s ease-out',
-              pointerEvents: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start'
-            }}
+            style={{ left: `${cursor.x}px`, top: `${cursor.y}px` }}
           >
-            {/* SVG Cursor Pointer */}
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path
                 d="M5.65376 12.3673H5.46026L5.31717 12.4976L0.500002 16.8829L0.500002 1.19841L11.7841 12.3673H5.65376Z"
-                fill={cursor.color || '#2563EB'}
+                fill={cursor.color || '#2563eb'}
                 stroke="#ffffff"
                 strokeWidth="1.5"
               />
             </svg>
-
-            {/* Peer Name Tag */}
-            <div
-              className="remote-cursor-label"
-              style={{
-                backgroundColor: cursor.color || '#2563EB',
-                color: '#ffffff',
-                padding: '2px 8px',
-                borderRadius: '12px',
-                fontSize: '11px',
-                fontWeight: '600',
-                marginTop: '-4px',
-                marginLeft: '12px',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                whiteSpace: 'nowrap',
-                letterSpacing: '0.02em'
-              }}
-            >
+            <span className="remote-cursor-label" style={{ backgroundColor: cursor.color || '#2563eb' }}>
               {cursor.username}
-            </div>
+            </span>
           </div>
-        );
-      })}
+        ))}
+      </div>
+
+      {/* Floating Bottom Toolbar */}
+      <div className="wb-toolbar" role="toolbar" aria-label="Whiteboard tools">
+        {!readOnly && (
+          <>
+            <div className="wb-tool-group">
+              {tools.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`wb-tool-btn ${activeTool === id ? 'active' : ''}`}
+                  onClick={() => setActiveTool(id)}
+                  title={label}
+                  aria-label={label}
+                >
+                  <Icon size={16} />
+                </button>
+              ))}
+            </div>
+
+            <div className="wb-divider" />
+
+            <div className="wb-color-group">
+              {PRESET_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`wb-color-dot ${strokeColor === c ? 'active' : ''}`}
+                  style={{ backgroundColor: c }}
+                  onClick={() => {
+                    setStrokeColor(c);
+                    if (activeTool === 'eraser') setActiveTool('pen');
+                  }}
+                  title={`Color ${c}`}
+                  aria-label={`Color ${c}`}
+                />
+              ))}
+              <input
+                type="color"
+                className="wb-color-picker"
+                value={strokeColor}
+                onChange={(e) => {
+                  setStrokeColor(e.target.value);
+                  if (activeTool === 'eraser') setActiveTool('pen');
+                }}
+                title="Custom color"
+                aria-label="Custom color"
+              />
+            </div>
+
+            <div className="wb-divider" />
+
+            <input
+              type="range"
+              className="wb-size-slider"
+              min={1}
+              max={18}
+              value={brushSize}
+              onChange={(e) => setBrushSize(Number(e.target.value))}
+              title={`Stroke width: ${brushSize}px`}
+              aria-label="Stroke width"
+            />
+
+            <div className="wb-divider" />
+
+            <div className="wb-tool-group">
+              <button type="button" className="wb-tool-btn" onClick={handleUndo} disabled={!canUndo} title="Undo" aria-label="Undo">
+                <Undo2 size={16} />
+              </button>
+              <button type="button" className="wb-tool-btn" onClick={handleRedo} disabled={!canRedo} title="Redo" aria-label="Redo">
+                <Redo2 size={16} />
+              </button>
+              <button type="button" className="wb-tool-btn wb-danger-btn" onClick={handleClear} title="Clear board" aria-label="Clear board">
+                <Trash2 size={16} />
+              </button>
+            </div>
+
+            <div className="wb-divider" />
+          </>
+        )}
+
+        <button type="button" className="wb-tool-btn" onClick={handleExportPng} title="Export as PNG" aria-label="Export as PNG">
+          <Download size={16} />
+        </button>
+      </div>
     </div>
   );
 }
