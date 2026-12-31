@@ -47,6 +47,13 @@ export default function ProjectRoom({ defaultTab, standalone }) {
 
   // Panel management state hooks
   const [activeTab, setActiveTab] = useState(queryTab || 'sketch');
+
+  // Keep activeTab in sync when switching between /projects/:name, /code/:name, /document/:name
+  useEffect(() => {
+    if (queryTab) {
+      setActiveTab(queryTab);
+    }
+  }, [queryTab, projectName]);
   const [theme, setTheme] = useState('modern');
   const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(false);
   const [micActive, setMicActive] = useState(true);
@@ -3460,7 +3467,12 @@ console.log("Stats result:", calculateStats(scores));
             <div className="subbar-left">
               {/* Project Title & Nickname Edit */}
               <div className="project-title-group">
-                <span className="project-label">Project: <strong className="project-name-highlight">{projectName}</strong></span>
+                <span className="project-label">
+                  {standaloneMode
+                    ? (activeTab === 'code' ? 'Coding Board: ' : (activeTab === 'document' ? 'Document Board: ' : 'Sandbox: '))
+                    : 'Project: '}
+                  <strong className="project-name-highlight">{projectName}</strong>
+                </span>
                 <button
                   className="subbar-icon-btn"
                   onClick={() => { setNicknameInput(username); setIsEditingNickname(true); }}
@@ -3551,7 +3563,8 @@ console.log("Stats result:", calculateStats(scores));
             </div>
           </div>
 
-          {/* Nav Tabs */}
+          {/* Nav Tabs (hidden in standalone /code or /document mode so it stays a focused board) */}
+          {!standaloneMode && (
           <div className="subbar-nav-tabs">
             {isFeatureVisible('project.sketch_board') && (
               <button
@@ -3648,6 +3661,7 @@ console.log("Stats result:", calculateStats(scores));
               <span>Timeline</span>
             </button>
           </div>
+          )}
         </div>
       )}
 
@@ -3698,14 +3712,15 @@ console.log("Stats result:", calculateStats(scores));
                 <input
                   type="text"
                   className="share-modal-url-input"
-                  value={`${window.location.origin}/projects/${encodeURIComponent(projectName)}`}
+                  value={`${window.location.origin}/${standaloneMode ? (activeTab === 'code' ? 'code' : (activeTab === 'document' ? 'document' : 'projects')) : 'projects'}/${encodeURIComponent(projectName)}`}
                   readOnly
                   onClick={e => e.target.select()}
                 />
                 <button
                   className="share-copy-btn"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/projects/${encodeURIComponent(projectName)}`);
+                    const sharePath = standaloneMode ? (activeTab === 'code' ? 'code' : (activeTab === 'document' ? 'document' : 'projects')) : 'projects';
+                    navigator.clipboard?.writeText(`${window.location.origin}/${sharePath}/${encodeURIComponent(projectName)}`).catch(() => {});
                   }}
                 >
                   <Copy size={14} /> Copy
