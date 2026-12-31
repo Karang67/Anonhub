@@ -329,7 +329,7 @@ export default function CallRoom() {
         <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-3 sm:p-4">
           {!inCall ? (
             <div className="flex max-w-md flex-col items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-7 text-center backdrop-blur-xl">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-400">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                 <Video size={36} />
               </div>
               <h3 className="m-0 text-xl font-bold text-white">High-Performance Video Call</h3>
@@ -341,7 +341,7 @@ export default function CallRoom() {
                   id="callroom-start-btn"
                   type="button"
                   onClick={() => startCall(false)}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-500"
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border-none bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
                 >
                   <Video size={17} />
                   <span>Join Video Call</span>
@@ -350,7 +350,7 @@ export default function CallRoom() {
                   <button
                     type="button"
                     onClick={() => startCall(true)}
-                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-sky-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-sky-500"
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border-none bg-secondary px-5 py-3 text-sm font-semibold text-white transition hover:bg-secondary-hover"
                   >
                     <MonitorUp size={17} />
                     <span>Share Screen</span>
@@ -483,7 +483,7 @@ export default function CallRoom() {
                   <span className="font-semibold text-slate-300">{msg.isSelf ? 'You' : msg.author}</span>
                   <span>{formatTime(msg.ts)}</span>
                 </div>
-                <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${msg.isSelf ? 'bg-violet-600 text-white' : 'bg-white/10 text-slate-100'}`}>
+                <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${msg.isSelf ? 'bg-primary text-white' : 'bg-white/10 text-slate-100'}`}>
                   {msg.text}
                 </div>
               </div>
@@ -498,14 +498,14 @@ export default function CallRoom() {
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
               placeholder="Message..."
               rows={1}
-              className="flex-1 resize-none rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-base text-white outline-none focus:border-violet-500"
+              className="flex-1 resize-none rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-base text-white outline-none focus:border-primary"
             />
             <button
               type="button"
               onClick={sendMessage}
               disabled={!inputText.trim()}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-violet-600 text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-primary text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Send size={15} />
             </button>

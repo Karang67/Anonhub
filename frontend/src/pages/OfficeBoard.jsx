@@ -1121,7 +1121,7 @@ export default function OfficeBoard() {
                       <button
                         onClick={handleAiOrganize}
                         disabled={isFormattingAi}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-[20px] border-none bg-[linear-gradient(135deg,#8b5cf6_0%,#3b82f6_100%)] px-3 py-1.5 text-[0.78rem] font-bold text-white transition-all hover:-translate-y-px hover:shadow-[0_4px_10px_rgba(139,92,246,0.3)] disabled:opacity-60"
+                        className="flex cursor-pointer items-center gap-1.5 rounded-lg border-none bg-primary px-3 py-1.5 text-[0.78rem] font-bold text-white transition-all hover:bg-primary-hover disabled:opacity-60"
                       >
                         <Sparkles size={14} /> {isFormattingAi ? 'AI Organizing...' : 'AI Organize'}
                       </button>

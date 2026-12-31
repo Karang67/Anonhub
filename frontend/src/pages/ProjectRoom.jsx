@@ -3608,7 +3608,6 @@ console.log("Stats result:", calculateStats(scores));
                 setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
               }}
               title="Browser Sandbox (StackBlitz WebContainers)"
-              style={activeTab === 'sandbox' ? { borderColor: '#38bdf8' } : {}}
             >
               <Monitor size={15} />
               <span>Browser Sandbox</span>

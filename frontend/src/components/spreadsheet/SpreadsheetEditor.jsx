@@ -1099,11 +1099,9 @@ Respond with:
                 key={tab}
                 className={`inline-flex shrink-0 cursor-pointer items-center rounded-t border-0 border-b-2 px-2 py-[5px] text-[0.75rem] font-medium whitespace-nowrap transition-all md:px-3 md:py-1.5 md:text-[0.82rem] ${
                   isActive
-                    ? isAi
-                      ? 'border-b-purple-500 bg-surface font-semibold text-purple-400'
-                      : 'border-b-primary bg-surface font-semibold text-primary'
+                    ? 'border-b-primary bg-surface font-semibold text-primary'
                     : isAi
-                      ? 'border-b-transparent bg-transparent text-purple-500 hover:bg-foreground/5'
+                      ? 'border-b-transparent bg-transparent text-primary/80 hover:bg-foreground/5 hover:text-primary'
                       : 'border-b-transparent bg-transparent text-muted hover:bg-foreground/5 hover:text-foreground'
                 }`}
                 onClick={() => {
@@ -1265,7 +1263,7 @@ Respond with:
           {activeTab === '✨ AI' && (
             <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
               <button
-                className={`${S_PILL_BTN} border-purple-500/40 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(59,130,246,0.2))] text-purple-400`}
+                className={`${S_PILL_BTN} border-primary/40 bg-primary/12 text-primary hover:bg-primary/20`}
                 onClick={() => setShowAiModal(true)}
               >
                 <Sparkles size={14} /> ✨ Ask Trinetra AI Copilot
@@ -1615,7 +1613,7 @@ Respond with:
                   <pre className="m-0 font-sans text-[0.8rem] whitespace-pre-wrap text-foreground">{aiResponse}</pre>
                   {aiResponse.match(/=[A-Za-z0-9_()+*\-/., "]+/)?.[0] && (
                     <button
-                      className="cursor-pointer self-start rounded border-none bg-purple-500 px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-purple-600"
+                      className="cursor-pointer self-start rounded-lg border-none bg-primary px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-primary-hover"
                       onClick={() => applyAiFormula(aiResponse.match(/=[A-Za-z0-9_()+*\-/., "]+/)?.[0])}
                     >
                       Apply Formula to {selectedCell}

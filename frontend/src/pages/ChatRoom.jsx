@@ -889,7 +889,7 @@ export default function ChatRoom() {
               {/* Guided Tour */}
               <button
                 onClick={() => setTourStep(0)}
-                className={`${HEADER_BTN_BASE} border-purple-500/30 bg-purple-500/12 text-purple-500 hover:border-purple-500 hover:bg-purple-500 hover:text-white`}
+                className={`${HEADER_BTN_BASE} border-primary/30 bg-primary/12 text-primary hover:border-primary hover:bg-primary hover:text-white`}
                 title="Start interactive guided tour"
                 aria-label="Start Tour"
               >

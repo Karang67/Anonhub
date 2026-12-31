@@ -381,7 +381,7 @@ export default function StackBlitzSandbox({
           </button>
           <button
             type="button"
-            className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-violet-400 bg-violet-400/15 px-2.5 py-1 text-[0.78rem] font-medium text-violet-300 transition-all hover:bg-violet-400/25"
+            className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-primary/40 bg-primary/15 px-2.5 py-1 text-[0.78rem] font-medium text-primary transition-all hover:bg-primary/25"
             onClick={onSwitchToPiston}
             title="Switch to Coding Board (Compiler)"
           >

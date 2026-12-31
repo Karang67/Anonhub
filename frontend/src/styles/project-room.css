@@ -97,15 +97,15 @@
   gap: 6px;
   padding: 2px 8px;
   border-radius: 20px;
-  background: rgba(124, 58, 237, 0.08);
-  border: 1px solid rgba(124, 58, 237, 0.2);
+  background: var(--accent-glow);
+  border: 1px solid var(--accent-glow);
 }
 
 .user-avatar-circle {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #7c3aed;
+  background: var(--primary-color);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -129,7 +129,7 @@
 }
 
 .user-role-pill.owner {
-  background: #7c3aed;
+  background: var(--primary-color);
   color: #ffffff;
 }
 
@@ -175,9 +175,9 @@
 }
 
 .subbar-tab.active {
-  color: #7c3aed !important;
-  background: #f5f3ff !important;
-  border-color: rgba(124, 58, 237, 0.25);
+  color: var(--primary-color) !important;
+  background: var(--accent-glow) !important;
+  border-color: var(--accent-glow);
   font-weight: 700;
 }
 
@@ -204,7 +204,7 @@
 
 .subbar-tool-btn:hover {
   background: var(--light-color, #f1f5f9);
-  color: #7c3aed;
+  color: var(--primary-color);
   border-color: #c4b5fd;
 }
 
@@ -492,7 +492,7 @@
 }
 
 .btn-join-vcall {
-  background: #6366f1;
+  background: var(--primary-color);
   color: #ffffff;
   font-weight: 700;
   border: none;
@@ -504,21 +504,21 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 4px 14px var(--accent-glow);
   transition: all 0.2s ease;
 }
 
 .btn-join-vcall:hover {
-  background: #4f46e5;
+  background: var(--primary-color);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+  box-shadow: 0 6px 20px var(--accent-glow);
 }
 
 .btn-screenshare-only {
   background: #ffffff;
-  color: #6366f1;
+  color: var(--primary-color);
   font-weight: 600;
-  border: 1px solid #c7d2fe;
+  border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 10px 16px;
   font-size: 0.84rem;
@@ -622,7 +622,7 @@
 }
 
 .chat-stream-item.own .chat-user-name {
-  color: #7c3aed;
+  color: var(--primary-color);
 }
 
 .chat-bubble-text {
@@ -641,7 +641,7 @@
 }
 
 .chat-stream-item.own .chat-bubble-text {
-  background: #6366f1;
+  background: var(--primary-color);
   color: #ffffff !important;
 }
 
@@ -674,7 +674,7 @@
 }
 
 .chat-stream-input:focus {
-  border-color: #6366f1;
+  border-color: var(--primary-color);
   background: #ffffff;
 }
 
@@ -682,7 +682,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #6366f1;
+  background: var(--primary-color);
   color: white;
   border: none;
   cursor: pointer;
@@ -691,11 +691,11 @@
   justify-content: center;
   flex-shrink: 0;
   transition: all 0.15s ease;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 2px 8px var(--accent-glow);
 }
 
 .chat-stream-send-btn:hover:not(:disabled) {
-  background: #4f46e5;
+  background: var(--primary-color);
   transform: scale(1.05);
 }
 
@@ -738,7 +738,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, var(--primary-color) 0%, #3b82f6 100%);
   color: white;
   font-size: 0.78rem;
   font-weight: 700;
@@ -827,9 +827,9 @@
 }
 
 .whiteboard-vertical-toolbar .tool-btn.active {
-  background: #6366f1 !important;
+  background: var(--primary-color) !important;
   color: #fff !important;
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 0 12px var(--accent-glow);
 }
 
 .toolbar-divider {
@@ -913,9 +913,9 @@
 }
 
 .shape-select-btn:hover {
-  background: rgba(99, 102, 241, 0.12) !important;
+  background: var(--accent-glow) !important;
   border-color: #818cf8 !important;
-  color: #4f46e5 !important;
+  color: var(--primary-color) !important;
 }
 
 .popover-section {
@@ -933,13 +933,13 @@
 }
 
 .preset-color-btn.selected {
-  outline: 2px solid var(--primary-color, #6366f1) !important;
+  outline: 2px solid var(--primary-color, var(--primary-color)) !important;
   outline-offset: 2px !important;
 }
 
 .brush-preset-btn.selected {
-  border-color: #6366f1 !important;
-  background: rgba(99, 102, 241, 0.15) !important;
+  border-color: var(--primary-color) !important;
+  background: var(--accent-glow) !important;
 }
 
 /* Floating AI Assistant pill */
@@ -956,9 +956,9 @@
   gap: 6px;
   padding: 7px 14px;
   border-radius: 20px;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(99, 102, 241, 0.18) 100%);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, var(--accent-glow) 100%);
   border: 1px solid rgba(168, 85, 247, 0.35);
-  color: #7c3aed;
+  color: var(--primary-color);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
@@ -968,8 +968,8 @@
 }
 
 .wb-ai-assistant-btn:hover {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.3) 0%, rgba(99, 102, 241, 0.3) 100%);
-  color: #6d28d9;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.3) 0%, var(--accent-glow) 100%);
+  color: var(--primary-color);
   transform: scale(1.03);
 }
 
@@ -4207,8 +4207,8 @@ html[data-theme="dark"] .snippets-filter-select {
   --ide-card: #15151e;
   --ide-sidebar: #111116;
   --ide-border: rgba(255, 255, 255, 0.08);
-  --ide-accent: #6366f1;
-  --ide-accent-light: rgba(99, 102, 241, 0.15);
+  --ide-accent: var(--primary-color);
+  --ide-accent-light: var(--accent-glow);
   --ide-text: #f3f4f6;
   --ide-muted: #9ca3af;
 
@@ -4274,7 +4274,7 @@ html[data-theme="dark"] .snippets-filter-select {
 .activity-btn.active {
   background: var(--ide-accent-light);
   color: var(--ide-accent);
-  box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 /* 2. Sidebar Panel */
@@ -4547,7 +4547,7 @@ html[data-theme="dark"] .snippets-filter-select {
   background: var(--ide-accent);
   color: white;
   border: none;
-  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 2px 6px var(--accent-glow);
 }
 
 .tabs-act-btn.run-btn:hover {
@@ -4703,7 +4703,7 @@ html[data-theme="dark"] .snippets-filter-select {
   align-self: flex-end;
   background: var(--ide-accent);
   color: white;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 2px 8px var(--accent-glow);
 }
 
 .ai-chat-bubble.model-bubble {
@@ -5857,10 +5857,10 @@ html[data-theme="dark"] .snippets-filter-select {
     width: 50px !important;
     height: 50px !important;
     border-radius: 50% !important;
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%) !important;
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%) !important;
     color: white !important;
     border: 2px solid rgba(255, 255, 255, 0.25) !important;
-    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45) !important;
+    box-shadow: 0 8px 24px var(--accent-glow) !important;
     z-index: 9999 !important;
     align-items: center !important;
     justify-content: center !important;
@@ -5886,7 +5886,7 @@ html[data-theme="dark"] .snippets-filter-select {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
     font-weight: 700 !important;
     font-size: 0.95rem !important;
-    color: #c7d2fe !important;
+    color: var(--border-color) !important;
   }
 
   .close-mobile-chat-btn {
@@ -6058,10 +6058,10 @@ html[data-theme="dark"] .snippets-filter-select {
     width: 50px;
     height: 50px;
     border-radius: 50%;
-    background: #6366f1;
+    background: var(--primary-color);
     color: #ffffff;
     border: 2px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 8px 24px var(--accent-glow);
     cursor: pointer;
     transition: transform 0.2s ease;
   }
@@ -6309,9 +6309,9 @@ html[data-theme="dark"] .snippets-filter-select {
   }
 
   .subbar-tab.active {
-    border-color: rgba(124, 58, 237, 0.45) !important;
-    background: #f5f3ff !important;
-    color: #7c3aed !important;
+    border-color: var(--accent-glow) !important;
+    background: var(--accent-glow) !important;
+    color: var(--primary-color) !important;
   }
 
   /* Guarantee every opened workspace pane renders visibly and scrolls smoothly */
@@ -6353,4 +6353,5 @@ html[data-theme="dark"] .snippets-filter-select {
 }
 
 }
+
 

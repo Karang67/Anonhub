@@ -39,7 +39,7 @@ const W_MODAL_BODY = 'flex flex-col gap-3 overflow-y-auto p-4';
 const W_MODAL_FOOTER = 'flex items-center justify-end gap-2 border-t border-border bg-black/10 px-4 py-2.5';
 const W_INPUT_ROW = 'flex flex-col gap-1 [&_label]:text-[0.78rem] [&_label]:font-medium [&_label]:text-muted [&_input]:rounded [&_input]:border [&_input]:border-border [&_input]:bg-canvas [&_input]:px-2.5 [&_input]:py-1.5 [&_input]:text-base [&_input]:text-foreground md:[&_input]:text-[0.85rem]';
 const W_BTN_SEC = 'cursor-pointer rounded border border-border bg-transparent px-3 py-1.5 text-[0.82rem] text-foreground hover:bg-foreground/8';
-const W_BTN_PRI = 'cursor-pointer rounded border-none bg-blue-500 px-3.5 py-1.5 text-[0.82rem] font-semibold text-white hover:bg-blue-600 disabled:opacity-60';
+const W_BTN_PRI = 'cursor-pointer rounded-lg border-none bg-primary px-3.5 py-1.5 text-[0.82rem] font-semibold text-white transition-all hover:bg-primary-hover disabled:opacity-60';
 const W_EDITABLE_CLASS = [
   'min-h-[500px] flex-1 font-[Calibri,Arial,sans-serif] text-[10pt] leading-[1.5] text-gray-900 outline-none md:min-h-[800px] md:text-[11pt] md:leading-[1.6]',
   '[&_p]:m-0 [&_p]:mb-[10pt] [&_p]:text-gray-900 [&_span]:text-gray-900 [&_div]:text-gray-900 [&_li]:mb-[3pt] [&_li]:text-gray-900',
@@ -527,8 +527,8 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
       {/* ─── Ribbon Bar Header ──────────────────────────────────────────────── */}
       <div className="flex shrink-0 flex-col border-b border-border bg-canvas select-none print:hidden">
         <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b border-border/80 bg-black/15 px-1.5 pt-1 pb-0 [scrollbar-width:none] md:gap-1 md:px-3 md:pt-1.5">
-          <div className="mr-3 hidden items-center gap-1.5 text-[0.85rem] font-bold text-blue-500 md:flex">
-            <FileText size={16} className="text-blue-600" />
+          <div className="mr-3 hidden items-center gap-1.5 text-[0.85rem] font-bold text-primary md:flex">
+            <FileText size={16} className="text-primary" />
             <span>Word Studio</span>
           </div>
           {['File', 'Home', 'Insert', 'Layout', 'References', 'Review', 'View', '✨ AI'].map(tab => {
@@ -539,11 +539,9 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
                 key={tab}
                 className={`inline-flex shrink-0 cursor-pointer items-center rounded-t border-0 border-b-2 px-2 py-[5px] text-[0.75rem] font-medium whitespace-nowrap transition-all md:px-3 md:py-1.5 md:text-[0.82rem] ${
                   isActive
-                    ? isAi
-                      ? 'border-b-purple-500 bg-surface font-semibold text-purple-400'
-                      : 'border-b-blue-500 bg-surface font-semibold text-blue-500'
+                    ? 'border-b-primary bg-surface font-semibold text-primary'
                     : isAi
-                      ? 'border-b-transparent bg-transparent text-purple-500 hover:bg-foreground/5'
+                      ? 'border-b-transparent bg-transparent text-primary/80 hover:bg-foreground/5 hover:text-primary'
                       : 'border-b-transparent bg-transparent text-muted hover:bg-foreground/5 hover:text-foreground'
                 }`}
                 onClick={() => {
@@ -748,7 +746,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
           {activeRibbonTab === 'View' && (
             <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
               <button
-                className={`${W_PILL_BTN} ${showOutline ? '!border-blue-500 !bg-blue-500/20 !text-blue-500' : ''}`}
+                className={`${W_PILL_BTN} ${showOutline ? '!border-primary !bg-primary/15 !text-primary' : ''}`}
                 onClick={() => setShowOutline(o => !o)}
               >
                 <Layout size={14} /> Navigation Outline
@@ -764,7 +762,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
           {activeRibbonTab === '✨ AI' && (
             <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
               <button
-                className={`${W_PILL_BTN} border-purple-500/40 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(59,130,246,0.2))] text-purple-400`}
+                className={`${W_PILL_BTN} border-primary/40 bg-primary/12 text-primary hover:bg-primary/20`}
                 onClick={() => { setAiAction('improve'); setShowAiModal(true); }}
               >
                 <Sparkles size={14} /> ✨ Improve Selected Writing
@@ -985,7 +983,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
                   <h4 className="m-0 text-[0.8rem] text-purple-400">AI Suggested Revision:</h4>
                   <pre className="m-0 font-sans text-[0.8rem] whitespace-pre-wrap text-foreground">{aiResponse}</pre>
                   <button
-                    className="cursor-pointer self-start rounded border-none bg-purple-500 px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-purple-600"
+                    className="cursor-pointer self-start rounded-lg border-none bg-primary px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-primary-hover"
                     onClick={applyAiText}
                   >
                     Apply to Document

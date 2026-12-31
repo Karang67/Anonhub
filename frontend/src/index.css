@@ -534,3 +534,25 @@ html, body {
   max-width: 100vw;
   min-height: 100dvh;
 }
+
+/* =========================================================
+   UNIFIED DESIGN SYSTEM BUTTONS & ACCENTS (Tailwind v4)
+   All themes inherit --color-primary / --color-secondary
+   ========================================================= */
+@layer components {
+  .ui-btn-primary {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .ui-btn-secondary {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-canvas px-4 py-2 text-sm font-semibold text-foreground transition-all duration-150 hover:border-primary hover:text-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .ui-btn-danger {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-red-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-red-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .ui-btn-ghost {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-transparent px-3 py-1.5 text-sm font-medium text-muted transition-all duration-150 hover:bg-foreground/6 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}

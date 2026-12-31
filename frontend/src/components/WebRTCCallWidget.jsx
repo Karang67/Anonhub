@@ -119,7 +119,7 @@ export default function WebRTCCallWidget({ projectName, socket, username }) {
           <button
             type="button"
             onClick={() => handleJoinCall(false)}
-            className="inline-flex min-w-[125px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-none bg-gradient-to-br from-violet-600 to-indigo-600 px-3 py-2.5 text-xs font-semibold text-white shadow transition hover:opacity-90"
+            className="inline-flex min-w-[125px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-primary px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-primary-hover"
             title="Start or Join Voice & Video Call"
           >
             <Video size={15} />
@@ -130,7 +130,7 @@ export default function WebRTCCallWidget({ projectName, socket, username }) {
             <button
               type="button"
               onClick={() => handleJoinCall(true)}
-              className="inline-flex min-w-[125px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-none bg-gradient-to-br from-sky-500 to-sky-600 px-3 py-2.5 text-xs font-semibold text-white shadow transition hover:opacity-90"
+              className="inline-flex min-w-[125px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-secondary px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-secondary-hover"
               title="Join Call sharing your screen"
             >
               <Tv size={15} />
