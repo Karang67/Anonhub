@@ -1,44 +1,32 @@
 /**
  * @file CallRoom.jsx
- * @description Dedicated full-screen real-time Video Call & Screen Sharing room for AnonHub.
- * Powered by high-speed browser-native WebRTC mesh with persistent CallSessionManager.
- * Features:
- * - Sub-100ms ultra-low latency peer-to-peer video & audio
- * - Hardware-accelerated VP8/H.264 video and Opus echo-cancelled audio
- * - Screen sharing with auto-aspect scaling
- * - Full route persistence (seamless transitions between /projects, /call, /chat)
- * - In-call sidebar with live text chat and participant roster
+ * @description Dedicated full-screen real-time WebRTC Video Call room styled with Tailwind CSS v4.
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Video, VideoOff, Mic, MicOff, MonitorUp, PhoneOff,
-  Users, MessageSquare, X, Send, ChevronRight, Home, RefreshCw, Info, HelpCircle
+  MessageSquare, X, Send, Home, RefreshCw
 } from 'lucide-react';
 import { getApiUrl } from '../config';
 import { initSocket, getCookie, setCookie } from '../services/socket';
 import { globalCallSession } from '../services/callSession';
 import AccessKeyModal from '../components/AccessKeyModal';
-import './CallRoom.css';
 
-// Helpers
+const canShareScreen = () => typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia);
+
 function formatTime(ts) {
-  const d = new Date(ts);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 function getInitials(name) {
   if (!name) return '?';
   const parts = name.trim().split(/\s+/);
-  return parts.length > 1
-    ? (parts[0][0] + parts[1][0]).toUpperCase()
-    : name[0].toUpperCase();
+  return parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : name[0].toUpperCase();
 }
 
-const AVATAR_COLORS = [
-  '#7c4dff', '#f50057', '#00bcd4', '#4caf50', '#ff5722', '#2196f3', '#e91e63', '#009688'
-];
+const AVATAR_COLORS = ['#7c4dff', '#f50057', '#00bcd4', '#4caf50', '#ff5722', '#2196f3', '#e91e63', '#009688'];
 
 function getAvatarColor(name) {
   if (!name) return AVATAR_COLORS[0];
@@ -47,9 +35,6 @@ function getAvatarColor(name) {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-/**
- * Remote Video Tile (Hardware-accelerated Native Video)
- */
 function RemoteVideoTile({ peer, stream }) {
   const videoRef = useRef(null);
   const [hasVideo, setHasVideo] = useState(false);
@@ -63,42 +48,35 @@ function RemoteVideoTile({ peer, stream }) {
       const v = stream.getVideoTracks();
       setHasVideo(v.length > 0 && v[0].enabled);
     };
-
     updateTracks();
     stream.onaddtrack = updateTracks;
     stream.onremovetrack = updateTracks;
   }, [stream]);
 
   return (
-    <div className="callroom-video-tile remote-tile" style={{ position: 'relative' }}>
+    <div className="relative flex min-h-[200px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#0d0f1a]">
       <video
         ref={videoRef}
         autoPlay
         playsInline
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'contain',
-          background: '#000000',
-          position: 'absolute',
-          inset: 0,
-          zIndex: 1,
-          display: hasVideo ? 'block' : 'none'
-        }}
+        className={`absolute inset-0 h-full w-full bg-black object-contain ${hasVideo ? 'block' : 'hidden'}`}
       />
       {!hasVideo && (
-        <div className="callroom-video-avatar" style={{ zIndex: 2 }}>
-          <div className="callroom-avatar-circle" style={{ background: getAvatarColor(peer.username) }}>
+        <div className="z-10 flex flex-col items-center gap-2.5">
+          <div
+            className="flex h-16 w-16 items-center justify-center rounded-full text-xl font-bold text-white shadow-lg"
+            style={{ background: getAvatarColor(peer.username) }}
+          >
             {getInitials(peer.username)}
           </div>
-          <div className="callroom-avatar-name">{peer.username}</div>
+          <span className="text-sm font-medium text-slate-200">{peer.username}</span>
         </div>
       )}
-      <div className="callroom-participant-badge" style={{ zIndex: 3 }}>
-        <span className={`callroom-mic-indicator ${peer.micMuted ? 'muted' : ''}`}>
-          {peer.micMuted ? <MicOff size={10} /> : <Mic size={10} />}
+      <div className="absolute bottom-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+        <span className={peer.micMuted ? 'text-rose-400' : 'text-emerald-400'}>
+          {peer.micMuted ? <MicOff size={11} /> : <Mic size={11} />}
         </span>
-        {peer.username}
+        <span>{peer.username}</span>
       </div>
     </div>
   );
@@ -108,56 +86,35 @@ export default function CallRoom() {
   const { roomName } = useParams();
   const navigate = useNavigate();
 
-  // ── Auth state ──────────────────────────────────────────────────────────────
   const [isAuthed, setIsAuthed] = useState(false);
   const [authError, setAuthError] = useState('');
   const [username, setUsername] = useState('');
-
-  // ── Global Call Session State ───────────────────────────────────────────────
   const [callState, setCallState] = useState(() => globalCallSession.getState());
   const socketRef = useRef(null);
-  const [connected, setConnected] = useState(false);
 
-  // ── Chat sidebar ───────────────────────────────────────────────────────────
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth > 768);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
-  const messagesEndRef = useRef(null);
-  const inputRef = useRef(null);
   const [roster, setRoster] = useState([]);
-  const [tourStep, setTourStep] = useState(-1);
+  const messagesEndRef = useRef(null);
   const localVideoRef = useRef(null);
 
-  // Auto-hiding Navbar on scroll
-  const [navVisible, setNavVisible] = useState(true);
-  const lastScrollY = useRef(0);
+  // Refs prevent toggling sidebar or username updates from tearing down the Socket.IO connection
+  const sidebarOpenRef = useRef(sidebarOpen);
+  const usernameRef = useRef(username);
+  useEffect(() => { sidebarOpenRef.current = sidebarOpen; }, [sidebarOpen]);
+  useEffect(() => { usernameRef.current = username; }, [username]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY || document.documentElement.scrollTop;
-      setNavVisible(currentScrollY <= lastScrollY.current || currentScrollY <= 40);
-      lastScrollY.current = currentScrollY;
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Subscribe to globalCallSession
-  useEffect(() => {
-    const unsubscribe = globalCallSession.subscribe((newState) => {
-      setCallState({ ...newState });
-    });
+    const unsubscribe = globalCallSession.subscribe((newState) => setCallState({ ...newState }));
     return () => unsubscribe();
   }, []);
 
-  // Bind local video element
   const localVideoRefCallback = useCallback((node) => {
     localVideoRef.current = node;
     if (node) {
-      const stream = callState.screenSharing && callState.screenStream 
-        ? callState.screenStream 
-        : callState.localStream;
+      const stream = callState.screenSharing && callState.screenStream ? callState.screenStream : callState.localStream;
       if (stream && node.srcObject !== stream) {
         node.srcObject = stream;
         node.play().catch(() => {});
@@ -165,12 +122,9 @@ export default function CallRoom() {
     }
   }, [callState.localStream, callState.screenStream, callState.screenSharing]);
 
-  // Ensure local video element stays attached when streams change dynamically
   useEffect(() => {
     if (localVideoRef.current) {
-      const stream = callState.screenSharing && callState.screenStream 
-        ? callState.screenStream 
-        : callState.localStream;
+      const stream = callState.screenSharing && callState.screenStream ? callState.screenStream : callState.localStream;
       if (stream && localVideoRef.current.srcObject !== stream) {
         localVideoRef.current.srcObject = stream;
         localVideoRef.current.play().catch(() => {});
@@ -178,12 +132,9 @@ export default function CallRoom() {
     }
   }, [callState.localStream, callState.screenStream, callState.screenSharing]);
 
-  // Auth verification on mount
   useEffect(() => {
     const tryAutoAuth = async () => {
-      const savedKey = sessionStorage.getItem(`accesskey_project_${roomName}`) ||
-        getCookie(`accesskey_project_${roomName}`) || '';
-      
+      const savedKey = sessionStorage.getItem(`accesskey_project_${roomName}`) || getCookie(`accesskey_project_${roomName}`) || '';
       try {
         const res = await fetch(getApiUrl('/create-project'), {
           method: 'POST',
@@ -198,7 +149,6 @@ export default function CallRoom() {
           setIsAuthed(true);
         }
       } catch {
-        // Fallback for open rooms
         setIsAuthed(true);
       }
     };
@@ -217,7 +167,7 @@ export default function CallRoom() {
       if (res.ok) {
         sessionStorage.setItem(`accesskey_project_${rName}`, accessKey);
         setCookie(`accesskey_project_${rName}`, accessKey);
-        setCookie(`trinetra-active-call-room`, rName);
+        setCookie('trinetra-active-call-room', rName);
         if (data.ownerToken) localStorage.setItem(`owner_token_${rName}`, data.ownerToken);
         const uname = sessionStorage.getItem('trinetra-username') || sessionStorage.getItem('anonhub-username') || getCookie('trinetra-username') || getCookie('anonhub-username') || 'Anonymous';
         setUsername(uname);
@@ -230,49 +180,35 @@ export default function CallRoom() {
     }
   };
 
-  // Socket setup after auth
   useEffect(() => {
     if (!isAuthed || !roomName) return;
-
     const socket = initSocket();
     socketRef.current = socket;
     globalCallSession.attachSocket(socket);
 
     const savedKey = sessionStorage.getItem(`accesskey_project_${roomName}`) || getCookie(`accesskey_project_${roomName}`) || '';
-
-    const doJoinRoom = () => {
-      setConnected(true);
-      socket.emit('join-call-room', { room: roomName, accessKey: savedKey });
-    };
+    const doJoinRoom = () => socket.emit('join-call-room', { room: roomName, accessKey: savedKey });
 
     socket.on('connect', doJoinRoom);
-    socket.on('disconnect', () => setConnected(false));
     socket.on('set username', (name) => setUsername(name));
-    socket.on('room users', (users) => {
-      setRoster(users.map(u => ({ socketId: u.id, username: u.username })));
-    });
-
+    socket.on('room users', (users) => setRoster(users.map((u) => ({ socketId: u.id, username: u.username }))));
     socket.on('chat message', ({ username: u, msg, timestamp }) => {
-      const isSelf = u === username;
-      setMessages(prev => [...prev, {
+      setMessages((prev) => [...prev, {
         id: `msg-${timestamp || Date.now()}-${Math.random()}`,
-        type: 'message',
         author: u,
         text: msg,
         ts: timestamp || Date.now(),
-        isSelf
+        isSelf: u === usernameRef.current
       }]);
-      if (!sidebarOpen) setUnreadCount(c => c + 1);
+      if (!sidebarOpenRef.current) setUnreadCount((c) => c + 1);
     });
-
     socket.on('load messages', (msgs) => {
-      setMessages(msgs.map(m => ({
+      setMessages(msgs.map((m) => ({
         id: m._id || `hist-${m.timestamp}-${Math.random()}`,
-        type: 'message',
         author: m.username,
         text: m.msg,
         ts: m.timestamp || Date.now(),
-        isSelf: false
+        isSelf: m.username === usernameRef.current
       })));
     });
 
@@ -286,34 +222,26 @@ export default function CallRoom() {
       socket.off('chat message');
       socket.off('load messages');
     };
-  }, [isAuthed, roomName, sidebarOpen, username]);
+  }, [isAuthed, roomName]);
 
-  // Auto-restore / Re-join call session if persisted
   useEffect(() => {
     if (!isAuthed || !roomName) return;
     const persisted = globalCallSession.getPersistedCallState(roomName);
     if (persisted && persisted.active && !callState.inCall) {
-      startCall();
+      startCall(false);
     }
   }, [isAuthed, roomName]);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  useEffect(() => { if (sidebarOpen) setUnreadCount(0); }, [sidebarOpen]);
 
-  useEffect(() => {
-    if (sidebarOpen) setUnreadCount(0);
-  }, [sidebarOpen]);
-
-  // ── Call Actions ───────────────────────────────────────────────────────────
   const startCall = async (preferScreen = false) => {
+    if (preferScreen && !canShareScreen()) {
+      alert('Screen sharing is not supported on this mobile browser.');
+      return;
+    }
     try {
-      await globalCallSession.startCall({
-        roomName,
-        username: username || 'Participant',
-        socket: socketRef.current,
-        preferScreen
-      });
+      await globalCallSession.startCall({ roomName, username: username || 'Participant', socket: socketRef.current, preferScreen });
     } catch (err) {
       console.error('startCall error:', err);
       alert('Microphone and camera access is required to join the call.');
@@ -332,13 +260,6 @@ export default function CallRoom() {
     setInputText('');
   };
 
-  const handleInputKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
-
   if (!isAuthed) {
     return (
       <AccessKeyModal
@@ -352,247 +273,239 @@ export default function CallRoom() {
     );
   }
 
-  const {
-    inCall,
-    micMuted,
-    videoMuted,
-    screenSharing,
-    facingMode,
-    peers,
-    remoteStreams
-  } = callState;
-
+  const { inCall, micMuted, videoMuted, screenSharing, facingMode, peers, remoteStreams } = callState;
   const totalTiles = (inCall ? 1 : 0) + peers.length;
+  const allowScreen = canShareScreen();
+
+  const ctrlBtn = (active = false, leave = false) =>
+    `inline-flex min-h-[44px] min-w-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition sm:min-w-[60px] ${
+      leave
+        ? 'border-rose-500/40 bg-rose-600 text-white hover:bg-rose-500'
+        : active
+          ? 'border-rose-400/50 bg-rose-500/25 text-rose-300'
+          : 'border-white/10 bg-white/10 text-white hover:bg-white/20'
+    }`;
 
   return (
-    <div className={`callroom-root ${!sidebarOpen ? 'no-sidebar' : ''} ${!inCall ? 'not-in-call' : ''}`}>
-      {/* Top Navbar */}
-      <header className="callroom-header">
-        <div className="callroom-header-left">
-          <button className="callroom-nav-btn" onClick={() => navigate(`/projects/${encodeURIComponent(roomName)}`)} title="Back to Project Workspace">
-            <Home size={18} />
-            <span>Workspace</span>
-          </button>
-          <div className="callroom-title-badge">
-            <span className="callroom-room-tag">Room:</span>
-            <span className="callroom-room-name">{roomName}</span>
+    <div className="relative flex h-dvh w-full overflow-hidden bg-[#04050a] text-white">
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Bar */}
+        <header className="flex min-h-[calc(54px+env(safe-area-inset-top,0px))] shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#0b0d17]/90 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl sm:px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate(`/projects/${encodeURIComponent(roomName)}`)}
+              title="Back to Project Workspace"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+            >
+              <Home size={15} />
+              <span className="hidden sm:inline">Workspace</span>
+            </button>
+            <div className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs">
+              <span className="hidden text-slate-400 sm:inline">Room:</span>
+              <span className="max-w-[110px] truncate font-mono font-semibold text-white sm:max-w-[200px]">{roomName}</span>
+            </div>
+            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400 md:inline-block">
+              WebRTC P2P
+            </span>
           </div>
-          <span className="callroom-protocol-badge">WebRTC P2P • Ultra-Fast</span>
-        </div>
 
-        <div className="callroom-header-right">
           <button
-            className={`callroom-chat-btn${unreadCount > 0 ? ' has-unread' : ''}`}
-            onClick={() => setSidebarOpen(o => !o)}
+            type="button"
+            onClick={() => setSidebarOpen((o) => !o)}
             title="Toggle In-Call Chat"
+            className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
           >
-            <MessageSquare size={16} />
-            <span>Chat</span>
-            {unreadCount > 0 && <span className="callroom-unread-badge">{unreadCount}</span>}
+            <MessageSquare size={15} />
+            <span className="hidden sm:inline">Chat</span>
+            {unreadCount > 0 && (
+              <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadCount}</span>
+            )}
           </button>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Video Viewport */}
-      <main className="callroom-grid">
-        {!inCall ? (
-          <div className="callroom-waiting-overlay">
-            <div className="callroom-waiting-icon">
-              <Video size={42} color="var(--primary-color, #7c4dff)" />
-            </div>
-            <h3>High-Performance WebRTC Video Call</h3>
-            <p>Connect with sub-100ms ultra-low latency, crisp audio, and seamless screen sharing.</p>
-            <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
-              <button
-                id="callroom-start-btn"
-                onClick={() => startCall(false)}
-                className="callroom-ctrl-btn"
-                style={{ padding: '10px 24px', background: 'var(--primary-gradient, #7c4dff)', color: '#fff', borderRadius: '8px', border: 'none', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-              >
-                <Video size={18} />
-                <span>Join Video Call</span>
-              </button>
-              <button
-                onClick={() => startCall(true)}
-                className="callroom-ctrl-btn"
-                style={{ padding: '10px 24px', background: '#0284c7', color: '#fff', borderRadius: '8px', border: 'none', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-              >
-                <MonitorUp size={18} />
-                <span>Share Screen</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div
-            className={`callroom-video-mesh${totalTiles >= 5 ? ' many-participants' : ''}`}
-            data-count={Math.min(totalTiles, 4)}
-          >
-            {/* Local video tile */}
-            <div className={`callroom-video-tile local-tile ${screenSharing ? 'sharing-screen' : ''}`}>
-              <video
-                ref={localVideoRefCallback}
-                autoPlay
-                playsInline
-                muted
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: screenSharing ? 'contain' : 'cover',
-                  display: (videoMuted && !screenSharing) ? 'none' : 'block',
-                  background: '#0d0f1a',
-                  position: 'absolute',
-                  inset: 0,
-                }}
-              />
-              {videoMuted && !screenSharing && (
-                <div className="callroom-video-avatar">
-                  <div className="callroom-avatar-circle" style={{ background: getAvatarColor(username) }}>
-                    {getInitials(username)}
-                  </div>
-                  <div className="callroom-avatar-name">{username} (You)</div>
-                </div>
-              )}
-              {screenSharing && (
-                <div className="callroom-screen-share-badge">
-                  <MonitorUp size={11} /> Sharing Screen
-                </div>
-              )}
-              <div className="callroom-participant-badge">
-                <span className={`callroom-mic-indicator${micMuted ? ' muted' : ''}`}>
-                  {micMuted ? <MicOff size={10} /> : <Mic size={10} />}
-                </span>
-                {username} (You) {screenSharing ? '(Screen)' : ''}
+        {/* Video Grid */}
+        <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-3 sm:p-4">
+          {!inCall ? (
+            <div className="flex max-w-md flex-col items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-7 text-center backdrop-blur-xl">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-400">
+                <Video size={36} />
+              </div>
+              <h3 className="m-0 text-xl font-bold text-white">High-Performance Video Call</h3>
+              <p className="m-0 text-sm leading-relaxed text-slate-400">
+                Connect with low-latency peer-to-peer audio, video, and screen sharing.
+              </p>
+              <div className="mt-2 flex w-full flex-wrap items-center justify-center gap-3">
+                <button
+                  id="callroom-start-btn"
+                  type="button"
+                  onClick={() => startCall(false)}
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-500"
+                >
+                  <Video size={17} />
+                  <span>Join Video Call</span>
+                </button>
+                {allowScreen && (
+                  <button
+                    type="button"
+                    onClick={() => startCall(true)}
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-sky-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-sky-500"
+                  >
+                    <MonitorUp size={17} />
+                    <span>Share Screen</span>
+                  </button>
+                )}
               </div>
             </div>
+          ) : (
+            <div
+              className={`grid h-full w-full gap-3 ${
+                totalTiles <= 1
+                  ? 'grid-cols-1'
+                  : totalTiles === 2
+                    ? 'grid-cols-1 md:grid-cols-2'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
+              {/* Local Tile */}
+              <div className="relative flex min-h-[200px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#0d0f1a]">
+                <video
+                  ref={localVideoRefCallback}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`absolute inset-0 h-full w-full bg-[#0d0f1a] ${screenSharing ? 'object-contain' : 'object-cover'} ${
+                    !screenSharing && facingMode === 'user' ? '-scale-x-100' : ''
+                  } ${videoMuted && !screenSharing ? 'hidden' : 'block'}`}
+                />
+                {videoMuted && !screenSharing && (
+                  <div className="z-10 flex flex-col items-center gap-2.5">
+                    <div
+                      className="flex h-16 w-16 items-center justify-center rounded-full text-xl font-bold text-white shadow-lg"
+                      style={{ background: getAvatarColor(username) }}
+                    >
+                      {getInitials(username)}
+                    </div>
+                    <span className="text-sm font-medium text-slate-200">{username} (You)</span>
+                  </div>
+                )}
+                {screenSharing && (
+                  <div className="absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1 rounded-full bg-sky-600/90 px-2.5 py-1 text-[11px] font-semibold text-white">
+                    <MonitorUp size={11} /> Sharing Screen
+                  </div>
+                )}
+                <div className="absolute bottom-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+                  <span className={micMuted ? 'text-rose-400' : 'text-emerald-400'}>
+                    {micMuted ? <MicOff size={11} /> : <Mic size={11} />}
+                  </span>
+                  <span>{username} (You) {screenSharing ? '(Screen)' : ''}</span>
+                </div>
+              </div>
 
-            {/* Remote video tiles */}
-            {peers.map(peer => (
-              <RemoteVideoTile
-                key={peer.socketId}
-                peer={peer}
-                stream={remoteStreams.get(peer.socketId)}
-              />
-            ))}
-          </div>
+              {peers.map((peer) => (
+                <RemoteVideoTile key={peer.socketId} peer={peer} stream={remoteStreams.get(peer.socketId)} />
+              ))}
+            </div>
+          )}
+        </main>
+
+        {/* Bottom Controls */}
+        {inCall && (
+          <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-[#0b0d17]/95 px-3 py-2.5 pb-[max(12px,env(safe-area-inset-bottom,12px))] backdrop-blur-xl">
+            <button id="callroom-mic-btn" type="button" onClick={() => globalCallSession.toggleMic()} className={ctrlBtn(micMuted)}>
+              {micMuted ? <MicOff size={18} /> : <Mic size={18} />}
+              <span>{micMuted ? 'Unmute' : 'Mic'}</span>
+            </button>
+            <button id="callroom-cam-btn" type="button" onClick={() => globalCallSession.toggleVideo()} className={ctrlBtn(videoMuted)}>
+              {videoMuted ? <VideoOff size={18} /> : <Video size={18} />}
+              <span>{videoMuted ? 'Cam Off' : 'Camera'}</span>
+            </button>
+            <button id="callroom-switch-cam-btn" type="button" onClick={() => globalCallSession.switchCamera()} className={ctrlBtn(false)}>
+              <RefreshCw size={18} />
+              <span>Flip</span>
+            </button>
+            {allowScreen && (
+              <button
+                id="callroom-screen-btn"
+                type="button"
+                onClick={() => globalCallSession.toggleScreenShare()}
+                className={ctrlBtn(screenSharing)}
+              >
+                <MonitorUp size={18} />
+                <span>{screenSharing ? 'Stop' : 'Share'}</span>
+              </button>
+            )}
+            <span className="mx-1 hidden h-8 w-px bg-white/15 sm:inline-block" />
+            <button id="callroom-leave-btn" type="button" onClick={leaveCall} className={ctrlBtn(false, true)}>
+              <PhoneOff size={18} />
+              <span>Leave</span>
+            </button>
+          </footer>
         )}
-      </main>
-
-      {/* In-Call Bottom Controls Bar */}
-      {inCall && (
-        <footer className="callroom-controls">
-          <button
-            id="callroom-mic-btn"
-            className={`callroom-ctrl-btn${micMuted ? ' muted' : ''}`}
-            onClick={() => globalCallSession.toggleMic()}
-            title={micMuted ? 'Unmute Mic' : 'Mute Mic'}
-          >
-            {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
-            <span className="callroom-ctrl-btn-label">{micMuted ? 'Muted' : 'Mic'}</span>
-          </button>
-
-          <button
-            id="callroom-cam-btn"
-            className={`callroom-ctrl-btn${videoMuted ? ' muted' : ''}`}
-            onClick={() => globalCallSession.toggleVideo()}
-            title={videoMuted ? 'Turn Camera On' : 'Turn Camera Off'}
-          >
-            {videoMuted ? <VideoOff size={20} /> : <Video size={20} />}
-            <span className="callroom-ctrl-btn-label">{videoMuted ? 'Cam Off' : 'Camera'}</span>
-          </button>
-
-          <button
-            id="callroom-switch-cam-btn"
-            className="callroom-ctrl-btn"
-            onClick={() => globalCallSession.switchCamera()}
-            title={`Switch to ${facingMode === 'user' ? 'Back' : 'Front'} Camera`}
-          >
-            <RefreshCw size={20} />
-            <span className="callroom-ctrl-btn-label">Flip</span>
-          </button>
-
-          <button
-            id="callroom-screen-btn"
-            className={`callroom-ctrl-btn${screenSharing ? ' screen-active' : ''}`}
-            onClick={() => globalCallSession.toggleScreenShare()}
-            title={screenSharing ? 'Stop Screen Share' : 'Share Screen'}
-          >
-            <MonitorUp size={20} />
-            <span className="callroom-ctrl-btn-label">{screenSharing ? 'Stop Share' : 'Share'}</span>
-          </button>
-
-          <div className="callroom-ctrl-divider" />
-
-          <button
-            id="callroom-leave-btn"
-            className="callroom-ctrl-btn leave-btn"
-            onClick={leaveCall}
-            title="Leave Call"
-          >
-            <PhoneOff size={20} />
-            <span className="callroom-ctrl-btn-label">Leave</span>
-          </button>
-        </footer>
-      )}
+      </div>
 
       {/* In-Call Chat Drawer */}
       {sidebarOpen && (
-        <aside className="callroom-sidebar">
-          <div className="callroom-sidebar-header">
-            <h4>In-Call Chat</h4>
+        <aside className="fixed inset-y-0 right-0 z-[100] flex h-dvh w-full max-w-[320px] flex-col border-l border-white/10 bg-[#0b0d17] shadow-2xl md:static md:w-[300px]">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 pt-[max(12px,env(safe-area-inset-top,12px))]">
+            <h4 className="m-0 text-sm font-bold text-white">In-Call Chat</h4>
             <button
-              className="callroom-sidebar-close-btn"
+              type="button"
               onClick={() => setSidebarOpen(false)}
-              title="Close Chat"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-slate-400 hover:bg-white/10 hover:text-white"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
           </div>
 
-          <div className="callroom-roster">
-            <div className="callroom-roster-header">Participants ({roster.length})</div>
-            {roster.map(r => (
-              <div key={r.socketId} className="callroom-roster-item">
-                <span className="callroom-roster-dot" />
-                {r.username} {r.socketId === socketRef.current?.id ? '(You)' : ''}
-              </div>
-            ))}
+          <div className="border-b border-white/10 px-4 py-2.5">
+            <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+              Participants ({roster.length})
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {roster.map((r) => (
+                <span key={r.socketId} className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-0.5 text-[11px] text-slate-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  {r.username} {r.socketId === socketRef.current?.id ? '(You)' : ''}
+                </span>
+              ))}
+            </div>
           </div>
 
-          <div className="callroom-messages" id="callroom-messages-list">
+          <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3 py-3">
             {messages.length === 0 && (
-              <div style={{ textAlign: 'center', color: 'rgba(197,179,255,0.25)', fontSize: '0.75rem', marginTop: '20px' }}>
-                No messages yet. Say hello! 👋
-              </div>
+              <div className="mt-6 text-center text-xs text-slate-500">No messages yet. Say hello!</div>
             )}
-            {messages.map(msg => (
-              <div key={msg.id} className={`callroom-msg-item${msg.isSelf ? ' own-msg' : ''}`}>
-                <div className="callroom-msg-meta">
-                  <span className="callroom-msg-author">{msg.isSelf ? 'You' : msg.author}</span>
-                  <span className="callroom-msg-time">{formatTime(msg.ts)}</span>
+            {messages.map((msg) => (
+              <div key={msg.id} className={`flex flex-col gap-0.5 ${msg.isSelf ? 'items-end' : 'items-start'}`}>
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                  <span className="font-semibold text-slate-300">{msg.isSelf ? 'You' : msg.author}</span>
+                  <span>{formatTime(msg.ts)}</span>
                 </div>
-                <div className="callroom-msg-bubble">{msg.text}</div>
+                <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${msg.isSelf ? 'bg-violet-600 text-white' : 'bg-white/10 text-slate-100'}`}>
+                  {msg.text}
+                </div>
               </div>
             ))}
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="callroom-msg-input-area">
+          <div className="flex items-center gap-2 border-t border-white/10 p-2.5 pb-[max(12px,env(safe-area-inset-bottom,12px))]">
             <textarea
-              ref={inputRef}
-              id="callroom-msg-input"
-              className="callroom-msg-input"
-              placeholder="Message…"
               value={inputText}
-              onChange={e => setInputText(e.target.value)}
-              onKeyDown={handleInputKeyDown}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
+              placeholder="Message..."
               rows={1}
+              className="flex-1 resize-none rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-base text-white outline-none focus:border-violet-500"
             />
             <button
-              id="callroom-msg-send-btn"
-              className="callroom-msg-send-btn"
+              type="button"
               onClick={sendMessage}
               disabled={!inputText.trim()}
-              title="Send message"
+              aria-label="Send message"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-violet-600 text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Send size={15} />
             </button>
