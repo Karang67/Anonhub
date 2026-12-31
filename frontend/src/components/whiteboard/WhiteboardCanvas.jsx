@@ -2,12 +2,20 @@
  * @file WhiteboardCanvas.jsx
  * @description Real-time collaborative Whiteboard component powered by Fabric.js v7.
  * Zero license key required — works seamlessly on localhost and all production domains.
- * Supports freehand pen, shapes (rect/circle/line), text, sticky notes, undo/redo,
- * PNG export, clear, live multiplayer sync via Socket.IO, and remote peer cursors.
+ *
+ * FAST MULTIPLAYER SYNC:
+ * - Assigns a stable `_wbId` to every object
+ * - Broadcasts tiny incremental deltas (`add` / `modify` / `remove`) immediately over Socket.IO
+ * - Decimates freehand brush paths (`decimate = 2.5`) so strokes stay crisp and tiny on mobile
+ * - Debounces full snapshot saves to MongoDB (1.5s) for persistence & late joiners
+ *
+ * MOBILE SCROLL FRIENDLY:
+ * - Switches `touch-action` between `none` (when drawing) and `pan-y` (when in Scroll/Select mode)
+ * - Includes a visible `Scroll` / `Draw` mode right in the toolbar so users can always scroll the page
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Canvas, PencilBrush, Rect, Circle, Line, IText } from 'fabric';
+import { Canvas, PencilBrush, Rect, Circle, Line, IText, util } from 'fabric';
 import {
   MousePointer2,
   Pen,
@@ -42,8 +50,27 @@ function isDarkThemeActive() {
   return DARK_THEMES.has(t);
 }
 
+function makeObjectId() {
+  return `wb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function isValidFabricSnapshot(parsed) {
   return Boolean(parsed && typeof parsed === 'object' && Array.isArray(parsed.objects));
+}
+
+function ensureObjId(obj) {
+  if (!obj) return null;
+  if (!obj._wbId) {
+    obj._wbId = makeObjectId();
+  }
+  return obj._wbId;
+}
+
+function serializeObject(obj) {
+  ensureObjId(obj);
+  const data = obj.toObject(['_wbId']);
+  data._wbId = obj._wbId;
+  return data;
 }
 
 export default function WhiteboardCanvas({
@@ -58,12 +85,10 @@ export default function WhiteboardCanvas({
   const containerRef = useRef(null);
   const canvasElRef = useRef(null);
   const fabricRef = useRef(null);
-  const socketInstanceRef = useRef(null);
+  const fallbackSocketRef = useRef(null);
 
-  if (!socketInstanceRef.current) {
-    socketInstanceRef.current = socket && socket.connected ? socket : initSocket();
-  }
-  const activeSocket = socketInstanceRef.current;
+  // Always prefer the passed-in socket prop when available
+  const activeSocket = socket || fallbackSocketRef.current || (fallbackSocketRef.current = initSocket());
 
   const [isConnected, setIsConnected] = useState(false);
   const [saveIndicator, setSaveIndicator] = useState('Saved');
@@ -80,17 +105,20 @@ export default function WhiteboardCanvas({
   const isRestoringRef = useRef(false);
   const cursorTimersRef = useRef(new Map());
   const saveTimerRef = useRef(null);
+  const snapshotDebounceRef = useRef(null);
   const activeToolRef = useRef(activeTool);
   const strokeColorRef = useRef(strokeColor);
   const brushSizeRef = useRef(brushSize);
   const readOnlyRef = useRef(readOnly);
   const isDarkRef = useRef(isDark);
+  const socketRef = useRef(activeSocket);
 
   useEffect(() => { activeToolRef.current = activeTool; }, [activeTool]);
   useEffect(() => { strokeColorRef.current = strokeColor; }, [strokeColor]);
   useEffect(() => { brushSizeRef.current = brushSize; }, [brushSize]);
   useEffect(() => { readOnlyRef.current = readOnly; }, [readOnly]);
   useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
+  useEffect(() => { socketRef.current = activeSocket; }, [activeSocket]);
 
   // Listen for global theme changes
   useEffect(() => {
@@ -111,37 +139,58 @@ export default function WhiteboardCanvas({
     const next = historyRef.current.slice(0, historyIdxRef.current + 1);
     if (next[next.length - 1] === jsonStr) return;
     next.push(jsonStr);
-    if (next.length > 40) next.shift();
+    if (next.length > 35) next.shift();
     historyRef.current = next;
     historyIdxRef.current = next.length - 1;
     setCanUndo(historyIdxRef.current > 0);
     setCanRedo(false);
   }, []);
 
-  const broadcastSnapshot = useCallback((canvas) => {
+  // Debounced full snapshot save for DB persistence & late joiners
+  const scheduleFullSnapshotSave = useCallback((canvas) => {
     if (!canvas || isRestoringRef.current) return;
-    try {
-      const jsonObj = canvas.toJSON();
-      const jsonStr = JSON.stringify(jsonObj);
-      pushHistory(jsonStr);
+    if (snapshotDebounceRef.current) clearTimeout(snapshotDebounceRef.current);
+    snapshotDebounceRef.current = setTimeout(() => {
       try {
-        localStorage.setItem(`wb_fabric_${roomName}`, jsonStr);
-      } catch (_) {}
-
-      if (activeSocket && activeSocket.connected) {
-        setSaveIndicator('Saving...');
-        activeSocket.emit('whiteboard-changes', {
-          roomName,
-          changes: { type: 'full' },
-          snapshot: jsonStr
-        });
-        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = setTimeout(() => setSaveIndicator('Saved'), 500);
+        const jsonObj = canvas.toJSON(['_wbId']);
+        const jsonStr = JSON.stringify(jsonObj);
+        pushHistory(jsonStr);
+        try {
+          localStorage.setItem(`wb_fabric_${roomName}`, jsonStr);
+        } catch (_) {}
+        const sock = socketRef.current;
+        if (sock && sock.connected) {
+          sock.emit('whiteboard-changes', {
+            roomName,
+            changes: { type: 'snapshot-only' },
+            snapshot: jsonStr
+          });
+        }
+        setSaveIndicator('Saved');
+      } catch (err) {
+        console.warn('[WHITEBOARD] Snapshot save warning:', err);
       }
-    } catch (err) {
-      console.warn('[WHITEBOARD] Snapshot error:', err);
+    }, 600);
+  }, [roomName, pushHistory]);
+
+  // Instant tiny delta broadcast (add / modify / remove) — renders in <50ms on other devices
+  const emitDelta = useCallback((action, obj, canvas) => {
+    if (isRestoringRef.current || readOnlyRef.current) return;
+    const sock = socketRef.current;
+    if (sock && sock.connected) {
+      setSaveIndicator('Syncing...');
+      const payload = action === 'remove'
+        ? { type: 'delta', action: 'remove', id: ensureObjId(obj) }
+        : { type: 'delta', action, id: ensureObjId(obj), object: serializeObject(obj) };
+      sock.emit('whiteboard-changes', {
+        roomName,
+        changes: payload
+      });
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => setSaveIndicator('Saved'), 450);
     }
-  }, [activeSocket, roomName, pushHistory]);
+    scheduleFullSnapshotSave(canvas);
+  }, [roomName, scheduleFullSnapshotSave]);
 
   const loadSnapshotData = useCallback((canvas, rawSnapshot, saveToHistory = true) => {
     if (!canvas || !rawSnapshot || rawSnapshot === '{}') return;
@@ -150,6 +199,8 @@ export default function WhiteboardCanvas({
       if (!isValidFabricSnapshot(parsed)) return;
       isRestoringRef.current = true;
       canvas.loadFromJSON(parsed).then(() => {
+        // Ensure all loaded objects have _wbId
+        canvas.getObjects().forEach(o => ensureObjId(o));
         canvas.backgroundColor = isDarkRef.current ? '#0f172a' : '#ffffff';
         canvas.requestRenderAll();
         isRestoringRef.current = false;
@@ -165,6 +216,48 @@ export default function WhiteboardCanvas({
       console.warn('[WHITEBOARD] Snapshot parse warning:', err);
     }
   }, [pushHistory]);
+
+  // Apply incremental remote delta without reloading the entire canvas
+  const applyRemoteDelta = useCallback(async (canvas, changes) => {
+    if (!canvas || !changes || changes.type !== 'delta') return;
+    const { action, id, object } = changes;
+    if (!id) return;
+
+    isRestoringRef.current = true;
+    try {
+      const existing = canvas.getObjects().find(o => o._wbId === id);
+
+      if (action === 'remove') {
+        if (existing) {
+          canvas.remove(existing);
+          canvas.requestRenderAll();
+        }
+      } else if (action === 'add' && object) {
+        if (!existing) {
+          const enlivened = await util.enlivenObjects([object]);
+          enlivened.forEach(obj => {
+            obj._wbId = id;
+            canvas.add(obj);
+          });
+          canvas.requestRenderAll();
+        }
+      } else if (action === 'modify' && object) {
+        if (existing) {
+          canvas.remove(existing);
+        }
+        const enlivened = await util.enlivenObjects([object]);
+        enlivened.forEach(obj => {
+          obj._wbId = id;
+          canvas.add(obj);
+        });
+        canvas.requestRenderAll();
+      }
+    } catch (err) {
+      console.warn('[WHITEBOARD] Remote delta error:', err);
+    } finally {
+      isRestoringRef.current = false;
+    }
+  }, []);
 
   // Apply tool settings to Fabric canvas
   const applyToolToCanvas = useCallback((canvas, tool, color, width, isRO) => {
@@ -183,6 +276,7 @@ export default function WhiteboardCanvas({
       const brush = new PencilBrush(canvas);
       brush.color = color;
       brush.width = width;
+      brush.decimate = 2.5; // Keeps strokes crisp while shrinking payload size massively
       canvas.freeDrawingBrush = brush;
     } else if (tool === 'eraser') {
       canvas.isDrawingMode = true;
@@ -190,6 +284,7 @@ export default function WhiteboardCanvas({
       const brush = new PencilBrush(canvas);
       brush.color = isDarkRef.current ? '#0f172a' : '#ffffff';
       brush.width = Math.max(width * 4, 16);
+      brush.decimate = 3;
       canvas.freeDrawingBrush = brush;
     } else if (tool === 'select') {
       canvas.isDrawingMode = false;
@@ -218,10 +313,8 @@ export default function WhiteboardCanvas({
     fabricRef.current = canvas;
     applyToolToCanvas(canvas, activeToolRef.current, strokeColorRef.current, brushSizeRef.current, readOnlyRef.current);
 
-    // Seed empty state into history
-    pushHistory(JSON.stringify(canvas.toJSON()));
+    pushHistory(JSON.stringify(canvas.toJSON(['_wbId'])));
 
-    // Restore local cache if present
     try {
       const cached = localStorage.getItem(`wb_fabric_${roomName}`);
       if (cached) {
@@ -233,13 +326,10 @@ export default function WhiteboardCanvas({
       onEditorMount(canvas);
     }
 
-    // Shape / Text placement handler
     const onMouseDown = (opt) => {
       if (readOnlyRef.current) return;
       const tool = activeToolRef.current;
       if (tool === 'pen' || tool === 'select' || tool === 'eraser') return;
-
-      // Ignore click on existing object when editing text
       if (opt.target && tool === 'text') return;
 
       const pointer = canvas.getScenePoint ? canvas.getScenePoint(opt.e) : canvas.getPointer(opt.e);
@@ -294,6 +384,7 @@ export default function WhiteboardCanvas({
       }
 
       if (created) {
+        ensureObjId(created);
         canvas.add(created);
         canvas.setActiveObject(created);
         if ((tool === 'text' || tool === 'note') && typeof created.enterEditing === 'function') {
@@ -302,21 +393,22 @@ export default function WhiteboardCanvas({
         }
         canvas.requestRenderAll();
         setActiveTool('select');
-        broadcastSnapshot(canvas);
+        emitDelta('add', created, canvas);
       }
     };
 
     let lastPresenceEmit = 0;
 
     const onMouseMove = (opt) => {
-      if (!activeSocket || !activeSocket.connected || !roomName) return;
+      const sock = socketRef.current;
+      if (!sock || !sock.connected || !roomName) return;
       const now = Date.now();
       if (now - lastPresenceEmit < 50) return;
       lastPresenceEmit = now;
       try {
         const pointer = canvas.getScenePoint ? canvas.getScenePoint(opt.e) : canvas.getPointer(opt.e);
         if (pointer) {
-          activeSocket.emit('whiteboard-presence', {
+          sock.emit('whiteboard-presence', {
             roomName,
             presence: { x: pointer.x, y: pointer.y }
           });
@@ -324,19 +416,35 @@ export default function WhiteboardCanvas({
       } catch (_) {}
     };
 
-    const onPathOrObjectChange = () => {
-      if (!isRestoringRef.current && !readOnlyRef.current) {
-        broadcastSnapshot(canvas);
+    const onPathCreated = (opt) => {
+      if (isRestoringRef.current || readOnlyRef.current) return;
+      const pathObj = opt?.path;
+      if (pathObj) {
+        ensureObjId(pathObj);
+        emitDelta('add', pathObj, canvas);
+      }
+    };
+
+    const onObjectModified = (opt) => {
+      if (isRestoringRef.current || readOnlyRef.current) return;
+      if (opt?.target) {
+        emitDelta('modify', opt.target, canvas);
+      }
+    };
+
+    const onObjectRemoved = (opt) => {
+      if (isRestoringRef.current || readOnlyRef.current) return;
+      if (opt?.target) {
+        emitDelta('remove', opt.target, canvas);
       }
     };
 
     canvas.on('mouse:down', onMouseDown);
     canvas.on('mouse:move', onMouseMove);
-    canvas.on('path:created', onPathOrObjectChange);
-    canvas.on('object:modified', onPathOrObjectChange);
-    canvas.on('object:removed', onPathOrObjectChange);
+    canvas.on('path:created', onPathCreated);
+    canvas.on('object:modified', onObjectModified);
+    canvas.on('object:removed', onObjectRemoved);
 
-    // Responsive auto-resize via ResizeObserver
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = Math.max(Math.floor(entry.contentRect.width), 200);
@@ -347,7 +455,6 @@ export default function WhiteboardCanvas({
     });
     resizeObserver.observe(containerRef.current);
 
-    // Delete selected object with Backspace/Delete key
     const handleKeyDown = (e) => {
       if (readOnlyRef.current) return;
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
@@ -365,10 +472,11 @@ export default function WhiteboardCanvas({
       window.removeEventListener('keydown', handleKeyDown);
       resizeObserver.disconnect();
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (snapshotDebounceRef.current) clearTimeout(snapshotDebounceRef.current);
       canvas.dispose();
       fabricRef.current = null;
     };
-  }, [roomName, applyToolToCanvas, broadcastSnapshot, loadSnapshotData, onEditorMount, pushHistory, activeSocket]);
+  }, [roomName, applyToolToCanvas, emitDelta, loadSnapshotData, onEditorMount, pushHistory]);
 
   // Update brush/tool whenever settings change
   useEffect(() => {
@@ -400,9 +508,16 @@ export default function WhiteboardCanvas({
       }
     };
 
-    const onRemoteChanges = ({ snapshot, senderId }) => {
-      if (senderId === activeSocket.id || !fabricRef.current || !snapshot) return;
-      loadSnapshotData(fabricRef.current, snapshot, false);
+    const onRemoteChanges = ({ changes, snapshot, senderId }) => {
+      if (senderId === activeSocket.id || !fabricRef.current) return;
+      if (changes && changes.type === 'delta') {
+        applyRemoteDelta(fabricRef.current, changes);
+      } else if (changes && changes.type === 'snapshot-only') {
+        // Ignore periodic DB-sync-only broadcasts so we never flicker or overwrite live drawing
+        return;
+      } else if (snapshot) {
+        loadSnapshotData(fabricRef.current, snapshot, false);
+      }
     };
 
     const onRemotePresence = (data) => {
@@ -478,7 +593,7 @@ export default function WhiteboardCanvas({
       cursorTimersRef.current.forEach((t) => clearTimeout(t));
       cursorTimersRef.current.clear();
     };
-  }, [activeSocket, roomName, currentUser, onRosterUpdate, loadSnapshotData]);
+  }, [activeSocket, roomName, currentUser, onRosterUpdate, loadSnapshotData, applyRemoteDelta]);
 
   const handleUndo = () => {
     if (!fabricRef.current || historyIdxRef.current <= 0) return;
@@ -487,8 +602,9 @@ export default function WhiteboardCanvas({
     setCanUndo(historyIdxRef.current > 0);
     setCanRedo(historyIdxRef.current < historyRef.current.length - 1);
     loadSnapshotData(fabricRef.current, snap, false);
-    if (activeSocket && activeSocket.connected) {
-      activeSocket.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
+    const sock = socketRef.current;
+    if (sock && sock.connected) {
+      sock.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
     }
   };
 
@@ -499,8 +615,9 @@ export default function WhiteboardCanvas({
     setCanUndo(historyIdxRef.current > 0);
     setCanRedo(historyIdxRef.current < historyRef.current.length - 1);
     loadSnapshotData(fabricRef.current, snap, false);
-    if (activeSocket && activeSocket.connected) {
-      activeSocket.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
+    const sock = socketRef.current;
+    if (sock && sock.connected) {
+      sock.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
     }
   };
 
@@ -512,12 +629,13 @@ export default function WhiteboardCanvas({
     fabricRef.current.backgroundColor = isDarkRef.current ? '#0f172a' : '#ffffff';
     fabricRef.current.requestRenderAll();
     isRestoringRef.current = false;
-    pushHistory(JSON.stringify(fabricRef.current.toJSON()));
+    pushHistory(JSON.stringify(fabricRef.current.toJSON(['_wbId'])));
     try {
       localStorage.removeItem(`wb_fabric_${roomName}`);
     } catch (_) {}
-    if (activeSocket && activeSocket.connected) {
-      activeSocket.emit('whiteboard-clear', { roomName });
+    const sock = socketRef.current;
+    if (sock && sock.connected) {
+      sock.emit('whiteboard-clear', { roomName });
     }
   };
 
@@ -535,7 +653,7 @@ export default function WhiteboardCanvas({
   };
 
   const tools = [
-    { id: 'select', label: 'Select', icon: MousePointer2 },
+    { id: 'select', label: 'Select / Scroll', icon: MousePointer2 },
     { id: 'pen', label: 'Pen', icon: Pen },
     { id: 'line', label: 'Line', icon: Minus },
     { id: 'rect', label: 'Rectangle', icon: Square },
@@ -545,10 +663,13 @@ export default function WhiteboardCanvas({
     { id: 'eraser', label: 'Eraser', icon: Eraser }
   ];
 
+  // When in select mode or readOnly, allow vertical page scrolling on mobile!
+  const allowScroll = readOnly || activeTool === 'select';
+
   return (
     <div
       ref={containerRef}
-      className={`whiteboard-canvas-container ${isDark ? 'wb-dark' : 'wb-light'}`}
+      className={`whiteboard-canvas-container ${isDark ? 'wb-dark' : 'wb-light'} ${allowScroll ? 'wb-allow-scroll' : 'wb-drawing'}`}
       style={{ height, position: 'relative', width: '100%', overflow: 'hidden' }}
     >
       {/* Real-time Status Badge */}

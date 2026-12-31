@@ -6265,3 +6265,13 @@ html[data-theme="dark"] .snippets-filter-select {
     bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/* Ensure mobile Sketch Board leaves scrollable space above/below to swipe back up */
+@media (max-width: 768px) {
+  #pane-sketch.workspace-pane.active {
+    touch-action: pan-y !important;
+    overflow-y: auto !important;
+    padding-top: 8px !important;
+    padding-bottom: 16px !important;
+  }
+}

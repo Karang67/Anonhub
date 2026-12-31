@@ -8,10 +8,18 @@
   height: 100%;
   min-height: 360px;
   position: relative;
-  touch-action: none !important;
-  overscroll-behavior: none !important;
   border-radius: 12px;
   overflow: hidden;
+}
+
+.whiteboard-canvas-container.wb-drawing {
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+}
+
+.whiteboard-canvas-container.wb-allow-scroll,
+.whiteboard-canvas-container.wb-allow-scroll canvas {
+  touch-action: pan-y !important;
 }
 
 .whiteboard-canvas-container.wb-light {
@@ -251,7 +259,12 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .whiteboard-canvas-container {
+    height: 62dvh !important;
+    min-height: 320px;
+  }
+
   .wb-toolbar {
     bottom: max(10px, env(safe-area-inset-bottom, 10px));
     padding: 6px 10px;
