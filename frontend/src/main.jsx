@@ -24,8 +24,20 @@ if ('serviceWorker' in navigator) {
   if (import.meta.env && import.meta.env.PROD) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js', { scope: '/' })
-        .then(reg => console.log('[SW] Registered:', reg.scope))
-        .catch(err => console.warn('[SW] Registration failed:', err));
+        .then((reg) => {
+          console.log('[SW] Registered:', reg.scope);
+          // Always check for a newer service worker in the background
+          reg.update().catch(() => {});
+        })
+        .catch((err) => console.warn('[SW] Registration failed:', err));
+    });
+
+    // Reload once automatically when a newer service worker replaces an old one
+    let swRefreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
     });
   } else {
     // Development: ensure no service worker interferes
