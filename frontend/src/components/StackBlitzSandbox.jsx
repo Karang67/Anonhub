@@ -6,7 +6,6 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import sdk from '@stackblitz/sdk';
-import './StackBlitzSandbox.css';
 
 /**
  * Checks if a language is natively executable within Node.js / WebContainer environments
@@ -319,14 +318,22 @@ export default function StackBlitzSandbox({
 
   return (
     <div
-      className="stackblitz-sandbox-container"
+      className="relative flex h-full w-full flex-col overflow-hidden bg-[#181824]"
       style={{ display: isVisible ? 'flex' : 'none' }}
     >
       {/* Header Info & Sync Status Bar */}
-      <div className="stackblitz-header-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontWeight: 600 }}>🌐 StackBlitz WebContainers</span>
-          <span className={`stackblitz-status-tag ${bootStatus}`}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/8 bg-[#1e1e2e] px-4 py-2 text-[0.82rem] text-[#cdd6f4]">
+        <div className="flex items-center gap-2.5">
+          <span className="font-semibold">🌐 StackBlitz WebContainers</span>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-[9px] py-[3px] text-[0.75rem] font-semibold ${
+              bootStatus === 'syncing'
+                ? 'border-sky-400/30 bg-sky-400/12 text-sky-400'
+                : bootStatus === 'booting'
+                  ? 'border-amber-500/30 bg-amber-500/12 text-amber-400'
+                  : 'border-emerald-500/30 bg-emerald-500/12 text-emerald-400'
+            }`}
+          >
             {bootStatus === 'booting' && '🟡 Initializing VM...'}
             {bootStatus === 'syncing' && '🔄 Syncing edits...'}
             {bootStatus === 'ready' && '🟢 WebContainer Ready'}
@@ -334,31 +341,31 @@ export default function StackBlitzSandbox({
           </span>
         </div>
 
-        <div className="stackblitz-actions">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="stackblitz-btn"
+            className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border px-2.5 py-1 text-[0.78rem] font-medium transition-all hover:text-white"
             onClick={toggleViewMode}
             title="Toggle between Editor & Terminal layout and Split Web Preview"
             style={{
               background: viewMode === 'editor' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(255, 255, 255, 0.08)',
-              borderColor: viewMode === 'editor' ? '#38bdf8' : 'rgba(255, 255, 255, 0.15)'
+              borderColor: viewMode === 'editor' ? '#38bdf8' : 'rgba(255, 255, 255, 0.15)',
+              color: '#e2e8f0'
             }}
           >
             {viewMode === 'editor' ? '📱 Split Web Preview' : '🖥️ Editor & Dual Terminal'}
           </button>
           <button
             type="button"
-            className="stackblitz-btn"
+            className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-emerald-500 bg-emerald-500/15 px-2.5 py-1 text-[0.78rem] font-medium text-emerald-300 transition-all hover:bg-emerald-500/25"
             onClick={() => bootSandbox()}
             title="Re-run active script and reload WebContainer"
-            style={{ background: 'rgba(16, 185, 129, 0.15)', borderColor: '#10b981', color: '#6ee7b7' }}
           >
             ▶ Run Active File
           </button>
           <button
             type="button"
-            className="stackblitz-btn"
+            className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-white/10 bg-white/6 px-2.5 py-1 text-[0.78rem] font-medium text-slate-200 transition-all hover:bg-white/12 hover:text-white"
             onClick={() => bootSandbox()}
             title="Reload WebContainer"
           >
@@ -366,7 +373,7 @@ export default function StackBlitzSandbox({
           </button>
           <button
             type="button"
-            className="stackblitz-btn"
+            className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-white/10 bg-white/6 px-2.5 py-1 text-[0.78rem] font-medium text-slate-200 transition-all hover:bg-white/12 hover:text-white"
             onClick={handleOpenInNewTab}
             title="Open in full StackBlitz window"
           >
@@ -374,10 +381,9 @@ export default function StackBlitzSandbox({
           </button>
           <button
             type="button"
-            className="stackblitz-btn"
+            className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-violet-400 bg-violet-400/15 px-2.5 py-1 text-[0.78rem] font-medium text-violet-300 transition-all hover:bg-violet-400/25"
             onClick={onSwitchToPiston}
             title="Switch to Coding Board (Compiler)"
-            style={{ background: 'rgba(167, 139, 250, 0.15)', borderColor: '#a78bfa', color: '#c4b5fd' }}
           >
             💻 Coding Board (Compiler)
           </button>
@@ -386,44 +392,50 @@ export default function StackBlitzSandbox({
 
       {/* Language Safety Warning */}
       {nonWebLangDetected && (
-        <div className="stackblitz-lang-warning">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/15 px-4 py-2 text-[0.8rem] text-amber-400">
           <span>
             ⚠️ <strong>{nonWebLangDetected}</strong> detected: StackBlitz WebContainers natively run Node.js/Web stacks. For compiled languages (C++, Java, Python), use the Coding Board compiler.
           </span>
-          <button type="button" onClick={onSwitchToPiston}>
+          <button
+            type="button"
+            onClick={onSwitchToPiston}
+            className="cursor-pointer rounded border-none bg-amber-500 px-2.5 py-[3px] text-[0.75rem] font-semibold text-black hover:opacity-85"
+          >
             Go to Coding Board
           </button>
         </div>
       )}
 
       {/* StackBlitz Host DOM Element */}
-      <div className="stackblitz-iframe-host">
+      <div className="relative h-full w-full flex-1 overflow-hidden [&_iframe]:!h-full [&_iframe]:!w-full [&_iframe]:!border-none">
         {bootStatus === 'booting' && (
-          <div className="stackblitz-loading-overlay">
-            <div className="stackblitz-spinner" />
-            <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>Booting client-side WebContainer virtual machine...</p>
-            <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#181824] text-[#cdd6f4]">
+            <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-white/10 border-t-sky-400" />
+            <p className="text-[0.9rem] font-semibold">Booting client-side WebContainer virtual machine...</p>
+            <span className="text-[0.78rem] text-slate-400">
               Mounting local Node.js environment, dual terminal shell & file tree
             </span>
             <button
               type="button"
-              className="stackblitz-btn"
+              className="mt-2 inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-white/10 bg-white/6 px-2.5 py-1 text-[0.78rem] font-medium text-slate-200 hover:bg-white/12 hover:text-white"
               onClick={() => setBootStatus('ready')}
-              style={{ marginTop: '8px' }}
             >
               Dismiss / View Terminal
             </button>
           </div>
         )}
         {errorMessage && (
-          <div className="stackblitz-loading-overlay" style={{ color: '#f87171' }}>
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#181824] text-red-400">
             <p>⚠️ {errorMessage}</p>
-            <button className="stackblitz-btn" onClick={() => bootSandbox()}>
+            <button
+              className="inline-flex cursor-pointer items-center gap-[5px] rounded-md border border-white/10 bg-white/6 px-2.5 py-1 text-[0.78rem] font-medium text-slate-200 hover:bg-white/12 hover:text-white"
+              onClick={() => bootSandbox()}
+            >
               Retry Initialization
             </button>
           </div>
         )}
-        <div ref={wrapperRef} style={{ width: '100%', height: '100%' }} />
+        <div ref={wrapperRef} className="h-full w-full" />
       </div>
     </div>
   );

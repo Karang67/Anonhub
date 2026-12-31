@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { getApiUrl } from '../config';
-import './FeedbackForm.css';
 
 export default function FeedbackForm({ onSuccess }) {
   const [name, setName] = useState('');
@@ -106,13 +105,12 @@ export default function FeedbackForm({ onSuccess }) {
 
   if (success) {
     return (
-      <div className="feedback-success">
-        <p style={{ margin: '0 0 12px 0' }}>Thank you — your feedback has been submitted successfully!</p>
+      <div className="rounded-lg border border-emerald-600/30 bg-emerald-600/12 p-3 font-bold text-emerald-700">
+        <p className="m-0 mb-3">Thank you — your feedback has been submitted successfully!</p>
         <button
-          className="feedback-submit"
+          className="cursor-pointer rounded-lg border-none bg-[linear-gradient(135deg,var(--primary-color),var(--secondary-color))] px-3.5 py-1.5 text-[0.88rem] font-bold text-white"
           type="button"
           onClick={resetForm}
-          style={{ fontSize: '0.88rem', padding: '6px 14px' }}
         >
           Send Another Feedback
         </button>
@@ -121,16 +119,19 @@ export default function FeedbackForm({ onSuccess }) {
   }
 
   return (
-    <form className="feedback-form" onSubmit={submit}>
-      <div className="feedback-row">
+    <form
+      className="flex flex-col gap-2.5 rounded-[10px] border-[1.5px] border-border bg-surface px-2.5 py-3 shadow-sm sm:p-3.5"
+      onSubmit={submit}
+    >
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
-          className="feedback-input"
+          className="flex-1 rounded-lg border border-border bg-canvas px-3 py-2.5 text-base text-foreground outline-none focus:border-primary sm:text-sm"
           placeholder="Your name (optional)"
           value={name}
           onChange={e => setName(e.target.value)}
         />
         <input
-          className="feedback-input"
+          className="flex-1 rounded-lg border border-border bg-canvas px-3 py-2.5 text-base text-foreground outline-none focus:border-primary sm:text-sm"
           placeholder="Email (optional)"
           value={email}
           onChange={e => setEmail(e.target.value)}
@@ -138,9 +139,13 @@ export default function FeedbackForm({ onSuccess }) {
         />
       </div>
 
-      <div className="feedback-row">
-        <label className="feedback-label">Rating</label>
-        <select className="feedback-select" value={rating} onChange={e => setRating(Number(e.target.value))}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <label className="font-semibold text-muted">Rating</label>
+        <select
+          className="rounded-lg border border-border bg-canvas px-2.5 py-2 text-base text-foreground outline-none focus:border-primary sm:text-sm"
+          value={rating}
+          onChange={e => setRating(Number(e.target.value))}
+        >
           <option value={5}>5 - Excellent</option>
           <option value={4}>4 - Good</option>
           <option value={3}>3 - Okay</option>
@@ -150,20 +155,28 @@ export default function FeedbackForm({ onSuccess }) {
       </div>
 
       <textarea
-        className="feedback-textarea"
+        className="resize-y rounded-lg border border-border bg-canvas px-3 py-2.5 text-base text-foreground outline-none focus:border-primary sm:text-sm"
         placeholder="What can we improve?"
         value={message}
         onChange={e => setMessage(e.target.value)}
         rows={5}
       />
 
-      {error && <div className="feedback-error">{error}</div>}
+      {error && <div className="font-semibold text-red-600">{error}</div>}
 
-      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-        <button className="feedback-submit" type="submit" disabled={loading}>
+      <div className="mt-2 flex gap-2">
+        <button
+          className="cursor-pointer rounded-lg border-none bg-[linear-gradient(135deg,var(--primary-color),var(--secondary-color))] px-3.5 py-2.5 font-bold text-white disabled:opacity-60"
+          type="submit"
+          disabled={loading}
+        >
           {loading ? 'Sending…' : 'Send Feedback'}
         </button>
-        <button className="feedback-cancel" type="button" onClick={resetForm}>
+        <button
+          className="cursor-pointer rounded-lg border border-border bg-transparent px-3 py-2 text-foreground hover:bg-foreground/5"
+          type="button"
+          onClick={resetForm}
+        >
           Clear
         </button>
       </div>

@@ -11,7 +11,6 @@ import {
   Search, X, MessageSquare, FolderKanban, Palette, Monitor, 
   Video, ArrowRight, Clock, Trash2, Zap, Sparkles 
 } from 'lucide-react';
-import './OmniRoomSearchModal.css';
 
 const ROOM_TYPES = [
   { id: 'auto', label: 'Auto Detect', icon: <Zap size={14} /> },
@@ -145,31 +144,46 @@ export default function OmniRoomSearchModal({ isOpen, onClose }) {
   const detectedTarget = query.trim() ? resolveTargetUrl(query, selectedType) : null;
 
   return (
-    <div className="omni-search-backdrop" onClick={onClose}>
-      <div className="omni-search-modal" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/75 px-2 py-4 backdrop-blur-[8px] sm:items-start sm:px-4 sm:pt-20 sm:pb-4"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[88dvh] w-full max-w-[580px] flex-col overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7)] sm:max-h-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Search Header Form */}
-        <form onSubmit={handleJoin} className="omni-search-form">
-          <Search size={18} className="omni-search-icon" />
+        <form onSubmit={handleJoin} className="flex items-center gap-2 border-b border-white/8 px-3.5 py-2.5 sm:gap-3 sm:px-[18px] sm:py-3.5">
+          <Search size={18} className="shrink-0 text-muted" />
           <input
             ref={inputRef}
             type="text"
-            className="omni-search-input"
+            className="flex-1 border-none bg-transparent text-base font-medium text-foreground outline-none placeholder:text-[0.9rem] placeholder:text-muted md:text-base"
             placeholder="Search or paste any Room ID (e.g. wb-7f91, my-chat, project-alpha)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button type="button" className="omni-close-btn" onClick={onClose} title="Close (Esc)">
+          <button
+            type="button"
+            className="cursor-pointer rounded-md border-none bg-transparent p-1 text-muted hover:bg-foreground/8 hover:text-foreground"
+            onClick={onClose}
+            title="Close (Esc)"
+          >
             <X size={16} />
           </button>
         </form>
 
         {/* Room Type Selector Filter */}
-        <div className="omni-type-pills">
+        <div className="flex gap-1 overflow-x-auto border-b border-white/5 bg-black/20 px-3 py-2 sm:gap-1.5 sm:px-4 sm:py-2.5">
           {ROOM_TYPES.map(t => (
             <button
               key={t.id}
               type="button"
-              className={`omni-type-pill ${selectedType === t.id ? 'active' : ''}`}
+              className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 py-[3px] text-[0.72rem] font-semibold whitespace-nowrap transition-all sm:px-2.5 sm:py-1 sm:text-[0.78rem] ${
+                selectedType === t.id
+                  ? 'border-primary bg-primary/20 text-white'
+                  : 'border-white/8 bg-white/4 text-muted hover:bg-white/8 hover:text-white'
+              }`}
               onClick={() => setSelectedType(t.id)}
             >
               {t.icon}
@@ -180,55 +194,65 @@ export default function OmniRoomSearchModal({ isOpen, onClose }) {
 
         {/* Instant Match Action Box */}
         {detectedTarget && (
-          <div className="omni-match-preview" onClick={handleJoin}>
-            <div className="omni-match-left">
-              <Sparkles size={16} className="omni-sparkle-icon" />
+          <div
+            className="flex cursor-pointer items-center justify-between border-b border-primary/25 bg-primary/12 px-[18px] py-3.5 transition-colors hover:bg-primary/20"
+            onClick={handleJoin}
+          >
+            <div className="flex items-center gap-3">
+              <Sparkles size={16} className="text-primary" />
               <div>
-                <div className="omni-match-title">
-                  Jump to <strong>{detectedTarget.type}</strong>: <code>{detectedTarget.name}</code>
+                <div className="text-[0.92rem] text-foreground">
+                  Jump to <strong>{detectedTarget.type}</strong>: <code className="rounded bg-black/30 px-1.5 py-0.5 text-sky-300">{detectedTarget.name}</code>
                 </div>
-                <div className="omni-match-sub">Press Enter to join immediately</div>
+                <div className="mt-0.5 text-[0.75rem] text-muted">Press Enter to join immediately</div>
               </div>
             </div>
-            <button type="button" className="omni-join-btn">
+            <button
+              type="button"
+              className="flex cursor-pointer items-center gap-1.5 rounded-md border-none bg-primary px-3 py-1.5 text-[0.8rem] font-bold text-white"
+            >
               <span>Join</span> <ArrowRight size={14} />
             </button>
           </div>
         )}
 
         {/* Recent Workspaces History */}
-        <div className="omni-history-section">
-          <div className="omni-history-header">
-            <span className="omni-history-title">
+        <div className="max-h-[260px] overflow-y-auto px-[18px] py-3.5">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[0.75rem] font-bold tracking-[0.05em] text-muted uppercase">
               <Clock size={13} /> Recently Visited Workspaces
             </span>
             {recentRooms.length > 0 && (
-              <button className="omni-clear-btn" onClick={handleClearHistory} title="Clear history">
+              <button
+                className="flex cursor-pointer items-center gap-1 border-none bg-transparent text-[0.72rem] text-muted hover:text-red-500"
+                onClick={handleClearHistory}
+                title="Clear history"
+              >
                 <Trash2 size={12} /> Clear
               </button>
             )}
           </div>
 
           {recentRooms.length === 0 ? (
-            <div className="omni-empty-history">
+            <div className="py-4 text-center text-[0.82rem] text-muted">
               No recent rooms yet. Enter any room ID above to jump into collaboration!
             </div>
           ) : (
-            <div className="omni-history-list">
+            <div className="flex flex-col gap-1.5">
               {recentRooms.map((item, idx) => (
-                <div 
-                  key={idx} 
-                  className="omni-history-item"
+                <div
+                  key={idx}
+                  className="flex cursor-pointer items-center justify-between rounded-lg border border-white/4 bg-white/3 px-3 py-2 transition-all hover:border-white/10 hover:bg-white/7"
                   onClick={() => {
                     onClose();
                     navigate(item.url);
                   }}
                 >
-                  <div className="omni-hist-item-left">
-                    <span className="omni-hist-badge">{item.type}</span>
-                    <span className="omni-hist-name">{item.roomName}</span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="rounded border border-blue-500/30 bg-blue-500/15 px-1.5 py-0.5 text-[0.68rem] font-bold text-blue-400">{item.type}</span>
+                    <span className="text-[0.85rem] font-semibold text-foreground">{item.roomName}</span>
                   </div>
-                  <span className="omni-hist-arrow">↳</span>
+                  <span className="text-[0.9rem] text-muted">↳</span>
                 </div>
               ))}
             </div>
@@ -236,10 +260,10 @@ export default function OmniRoomSearchModal({ isOpen, onClose }) {
         </div>
 
         {/* Footer Hotkey Info */}
-        <div className="omni-footer-hints">
-          <span><kbd>Esc</kbd> to close</span>
-          <span><kbd>↵</kbd> to select</span>
-          <span><kbd>Ctrl</kbd> + <kbd>K</kbd> to toggle</span>
+        <div className="hidden items-center justify-end gap-3.5 border-t border-white/5 bg-black/30 px-[18px] py-2 text-[0.72rem] text-muted sm:flex">
+          <span><kbd className="rounded bg-white/10 px-[5px] py-0.5 font-sans font-semibold text-slate-300">Esc</kbd> to close</span>
+          <span><kbd className="rounded bg-white/10 px-[5px] py-0.5 font-sans font-semibold text-slate-300">↵</kbd> to select</span>
+          <span><kbd className="rounded bg-white/10 px-[5px] py-0.5 font-sans font-semibold text-slate-300">Ctrl</kbd> + <kbd className="rounded bg-white/10 px-[5px] py-0.5 font-sans font-semibold text-slate-300">K</kbd> to toggle</span>
         </div>
       </div>
     </div>

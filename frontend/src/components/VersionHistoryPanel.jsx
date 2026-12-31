@@ -7,7 +7,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, RotateCcw, Clock, FileText, Code2, Copy, Check, Trash2 } from 'lucide-react';
 import { getApiUrl } from '../config';
-import './VersionHistoryPanel.css';
 
 function formatRelativeTime(dateStr) {
   const date = new Date(dateStr);
@@ -136,66 +135,77 @@ export default function VersionHistoryPanel({ projectName, type, socket, isOwner
   const canRestore = type === 'code' || isOwner;
 
   return (
-    <div className="version-history-panel">
-      <div className="version-panel-header">
-        <div className="version-panel-title">
+    <div className="fixed top-0 right-0 z-[1050] flex h-[100dvh] w-[min(320px,90vw)] flex-col border-l border-border bg-surface shadow-[-8px_0_24px_rgba(0,0,0,0.12)]">
+      <div className="flex shrink-0 items-center justify-between border-b border-border bg-canvas px-4 py-3.5">
+        <div className="flex items-center gap-1.5 text-[0.88rem] font-bold text-foreground">
           {type === 'code' ? <Code2 size={16} /> : <FileText size={16} />}
           <span>Version History</span>
-          <span className="version-panel-subtitle">({type === 'code' ? 'Code' : 'Document'})</span>
+          <span className="text-[0.75rem] font-normal text-muted capitalize">({type === 'code' ? 'Code' : 'Document'})</span>
         </div>
-        <button className="version-panel-close" onClick={onClose} title="Close">
+        <button
+          className="flex cursor-pointer items-center rounded-md border-none bg-transparent p-1 text-muted transition-colors hover:bg-border hover:text-foreground"
+          onClick={onClose}
+          title="Close"
+        >
           <X size={16} />
         </button>
       </div>
 
       {message && (
-        <div className="version-panel-message success">{message}</div>
+        <div className="shrink-0 border-b border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-[0.8rem] font-semibold text-emerald-500">{message}</div>
       )}
 
-      <div className="version-panel-body">
+      <div className="flex-1 overflow-y-auto py-3">
         {isLoading ? (
-          <div className="version-panel-loading">
-            <div className="version-spinner" />
+          <div className="flex flex-col items-center justify-center gap-3 px-5 py-10 text-[0.85rem] text-muted">
+            <div className="h-[22px] w-[22px] animate-spin rounded-full border-[2.5px] border-border border-t-primary" />
             <span>Loading versions...</span>
           </div>
         ) : versions.length === 0 ? (
-          <div className="version-panel-empty">
+          <div className="flex flex-col items-center gap-2 px-5 py-10 text-center text-[0.85rem] text-muted">
             <Clock size={28} opacity={0.3} />
             <p>No versions saved yet.</p>
-            <p className="version-panel-hint">Versions are saved automatically every 5 edits, or explicitly by using "Save Code".</p>
+            <p className="text-[0.75rem] text-muted opacity-70">Versions are saved automatically every 5 edits, or explicitly by using "Save Code".</p>
           </div>
         ) : (
-          <ul className="version-list">
+          <ul className="m-0 flex list-none flex-col gap-1 px-2">
             {versions.map((v, i) => (
-              <li key={v._id} className="version-item">
-                <div className="version-item-icon">
+              <li
+                key={v._id}
+                className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5 transition-all hover:border-primary hover:bg-canvas"
+              >
+                <div className="flex shrink-0 items-center text-primary">
                   {v.type === 'code' ? <Code2 size={14} /> : <FileText size={14} />}
                 </div>
-                <div className="version-item-info">
-                  <span className="version-item-label">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[0.82rem] font-bold text-foreground">
                     {i === 0 ? '🟢 Current Version' : `Version ${versions.length - i}`}
                   </span>
                   {v.comment && (
-                    <span className="version-item-comment">"{v.comment}"</span>
+                    <span className="truncate text-[0.74rem] text-muted italic">"{v.comment}"</span>
                   )}
-                  <span className="version-item-time" title={formatAbsoluteTime(v.savedAt)}>
+                  <span className="flex items-center gap-[3px] text-[0.72rem] text-muted" title={formatAbsoluteTime(v.savedAt)}>
                     <Clock size={10} /> {formatRelativeTime(v.savedAt)}
                   </span>
                   {v.language && v.type === 'code' && (
-                    <span className="version-item-lang">{v.language}</span>
+                    <span className="inline-block w-fit rounded bg-[var(--accent-glow)] px-[5px] py-px text-[0.65rem] font-semibold text-primary lowercase">{v.language}</span>
                   )}
                 </div>
-                <div className="version-item-actions">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
-                    className="version-copy-btn"
+                    className="inline-flex cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-[5px] text-muted hover:border-border hover:text-foreground"
                     onClick={() => handleCopy(v._id)}
                     title="Copy this version's content"
                   >
-                    {copiedId === v._id ? <Check size={12} style={{ color: '#52c41a' }} /> : <Copy size={12} />}
+                    {copiedId === v._id ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                   </button>
                   {canRestore && i !== 0 && (
                     <button
-                      className={`version-restore-btn ${restoring === v._id ? 'loading' : ''}`}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-primary px-2.5 py-1 text-[0.72rem] font-bold whitespace-nowrap transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                        restoring === v._id
+                          ? 'bg-canvas text-muted'
+                          : 'bg-transparent text-primary hover:bg-primary hover:text-white'
+                      }`}
                       onClick={() => handleRestore(v._id)}
                       disabled={restoring !== null}
                       title="Restore this version"
@@ -205,7 +215,7 @@ export default function VersionHistoryPanel({ projectName, type, socket, isOwner
                   )}
                   {isOwner && (
                     <button
-                      className="version-delete-btn"
+                      className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-[5px] text-muted transition-all hover:border-red-500/20 hover:bg-red-500/8 hover:text-red-500"
                       onClick={() => handleDelete(v._id)}
                       title="Delete this version snapshot (owner only)"
                     >
@@ -220,8 +230,8 @@ export default function VersionHistoryPanel({ projectName, type, socket, isOwner
       </div>
 
       {!canRestore && (
-        <div className="version-panel-footer">
-          <span className="version-panel-hint">Only the project owner can restore document versions.</span>
+        <div className="shrink-0 border-t border-border bg-canvas px-4 py-2.5">
+          <span className="text-[0.75rem] text-muted opacity-70">Only the project owner can restore document versions.</span>
         </div>
       )}
     </div>

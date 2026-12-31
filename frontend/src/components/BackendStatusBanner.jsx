@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getApiUrl } from '../config';
 import { RefreshCw, Server, AlertCircle, CheckCircle2 } from 'lucide-react';
-import './BackendStatusBanner.css';
 
 export default function BackendStatusBanner() {
   const [status, setStatus] = useState('checking'); // 'checking' | 'waking' | 'connected' | 'error'
@@ -55,12 +54,16 @@ export default function BackendStatusBanner() {
   }
 
   return (
-    <div className={`backend-status-banner ${status}`}>
-      <div className="status-content">
-        {status === 'waking' && <RefreshCw className="spin-icon" size={16} />}
-        {status === 'error' && <AlertCircle size={16} />}
-        
-        <span className="status-text">
+    <div
+      className={`fixed right-3 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] left-3 z-[99999] flex max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-lg border border-white/15 border-l-4 bg-slate-900/92 px-3 py-2 font-sans text-xs text-white shadow-[0_10px_25px_-5px_rgba(0,0,0,0.5)] backdrop-blur-md sm:right-5 sm:bottom-5 sm:left-auto sm:max-w-none sm:px-4 sm:py-2.5 sm:text-[13px] ${
+        status === 'waking' ? 'border-l-blue-500' : 'border-l-red-500'
+      }`}
+    >
+      <div className="flex items-center gap-2.5">
+        {status === 'waking' && <RefreshCw className="shrink-0 animate-spin text-blue-400" size={16} />}
+        {status === 'error' && <AlertCircle className="shrink-0 text-red-400" size={16} />}
+
+        <span className="leading-[1.4]">
           {status === 'waking' ? (
             <>
               <strong>Connecting to Trinetra server...</strong> Waking up backend service, please wait a moment.
