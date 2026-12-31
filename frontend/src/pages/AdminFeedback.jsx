@@ -1,7 +1,12 @@
+/**
+ * @file AdminFeedback.jsx
+ * @description Admin feedback dashboard styled with Tailwind CSS v4.
+ */
+
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Sliders } from 'lucide-react';
 import { getApiUrl } from '../config';
-import './AdminFeedback.css';
 
 export default function AdminFeedback() {
   const navigate = useNavigate();
@@ -20,7 +25,7 @@ export default function AdminFeedback() {
           fetch(getApiUrl('/api/admin/feedback/status'), { credentials: 'include' })
         ]);
 
-        if (feedbackRes.status === 403 || statusRes.status === 403) {
+        if (feedbackRes.status === 401 || feedbackRes.status === 403 || statusRes.status === 401 || statusRes.status === 403) {
           navigate('/admin/login');
           return;
         }
@@ -43,58 +48,73 @@ export default function AdminFeedback() {
   }, [navigate]);
 
   return (
-    <main className="page-container admin-feedback-page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0 }}>Admin Feedback</h2>
+    <main className="mx-auto flex w-full max-w-[1060px] flex-1 flex-col gap-4 px-5 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="m-0 text-2xl font-bold text-foreground">Admin Feedback</h2>
+          <p className="m-0 mt-1 text-sm text-muted">Submitted feedback from the Help page.</p>
+        </div>
+
         <button
           type="button"
           onClick={() => navigate('/admin/features')}
-          style={{
-            padding: '10px 16px',
-            borderRadius: '10px',
-            border: '1px solid var(--border-color)',
-            background: 'var(--primary-color)',
-            color: '#fff',
-            fontWeight: 600,
-            cursor: 'pointer'
-          }}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
         >
-          Manage Features &amp; RBAC
+          <Sliders size={15} />
+          <span>Manage Features &amp; RBAC</span>
         </button>
       </div>
-      <p className="admin-feedback-note">This page displays submitted feedback from the Help page.</p>
 
       {status && (
-        <div className={`admin-feedback-status ${status.emailDeliveryEnabled ? 'enabled' : 'disabled'}`}>
+        <div
+          className={`inline-block w-fit rounded-xl border px-4 py-2.5 text-sm font-medium ${
+            status.emailDeliveryEnabled
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+              : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400'
+          }`}
+        >
           {status.message}
         </div>
       )}
 
-      {loading && <div className="admin-feedback-loading">Loading feedback...</div>}
-      {error && <div className="admin-feedback-error">{error}</div>}
+      {loading && <div className="rounded-xl border border-border bg-surface p-5 text-sm text-muted">Loading feedback...</div>}
+
+      {error && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm font-medium text-rose-600 dark:text-rose-400">
+          {error}
+        </div>
+      )}
 
       {!loading && !error && (
-        <div className="admin-feedback-table-wrap">
-          <table className="admin-feedback-table">
+        <div className="w-full overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+          <table className="w-full min-w-[700px] border-collapse text-left text-sm">
             <thead>
-              <tr>
-                <th>Date</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Rating</th>
-                <th>Message</th>
+              <tr className="border-b border-border bg-canvas/80 text-xs font-semibold tracking-wider text-muted uppercase">
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">Email</th>
+                <th className="px-4 py-3">Rating</th>
+                <th className="px-4 py-3">Message</th>
               </tr>
             </thead>
             <tbody>
-              {feedback.map(item => (
-                <tr key={item.id}>
-                  <td>{new Date(item.createdAt).toLocaleString()}</td>
-                  <td>{item.name}</td>
-                  <td>{item.email}</td>
-                  <td>{item.rating || '-'}</td>
-                  <td>{item.message}</td>
+              {feedback.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-muted">
+                    No feedback entries yet.
+                  </td>
                 </tr>
-              ))}
+              ) : (
+                feedback.map((item) => (
+                  <tr key={item.id} className="border-b border-border last:border-b-0 hover:bg-canvas/50">
+                    <td className="whitespace-nowrap px-4 py-3 text-muted">{new Date(item.createdAt).toLocaleString()}</td>
+                    <td className="px-4 py-3 font-medium text-foreground">{item.name}</td>
+                    <td className="px-4 py-3 text-muted">{item.email}</td>
+                    <td className="px-4 py-3 text-foreground">{item.rating || '-'}</td>
+                    <td className="px-4 py-3 text-foreground">{item.message}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
