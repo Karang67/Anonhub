@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+const backendPort = process.env.VITE_BACKEND_PORT || process.env.PORT || '10000'
+const backendHttp = `http://localhost:${backendPort}`
+const backendWs = `ws://localhost:${backendPort}`
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -10,9 +14,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('@tldraw') || id.includes('tldraw')) {
-              return 'tldraw-vendor';
-            }
             if (id.includes('xlsx') || id.includes('docx') || id.includes('mammoth')) {
               return 'office-libs';
             }
@@ -37,14 +38,14 @@ export default defineConfig({
     host: true,
     allowedHosts: true,
     proxy: {
-      '/create-project': 'http://localhost:3000',
-      '/create-office': 'http://localhost:3000',
-      '/join-chat': 'http://localhost:3000',
-      '/api': 'http://localhost:3000',
-      '/attachments': 'http://localhost:3000',
-      '/upload': 'http://localhost:3000',
+      '/create-project': backendHttp,
+      '/create-office': backendHttp,
+      '/join-chat': backendHttp,
+      '/api': backendHttp,
+      '/attachments': backendHttp,
+      '/upload': backendHttp,
       '/socket.io': {
-        target: 'ws://localhost:3000',
+        target: backendWs,
         ws: true
       }
     }
