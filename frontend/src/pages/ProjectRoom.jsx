@@ -2229,21 +2229,27 @@ console.log("Stats result:", calculateStats(scores));
    * Intercepts local file picker changes, uploading payloads to `/upload`.
    */
   const handleAttachmentUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
 
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('room', projectName);
 
     fetch(getApiUrl('/upload'), {
       method: 'POST',
       body: formData
     })
-      .then(res => res.json())
-      .then(json => {
-        if (json.location) {
-          onUploadSuccess(file.name, getApiUrl(json.location));
+      .then(async res => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.location) {
+          throw new Error(json.error || `Upload failed (${res.status})`);
         }
+        return json;
+      })
+      .then(json => {
+        onUploadSuccess(file.name, getApiUrl(json.location));
       })
       .catch(err => {
         console.error('Attachment upload failed:', err);
@@ -3741,7 +3747,7 @@ console.log("Stats result:", calculateStats(scores));
               <div style={{ height: '100%', width: '100%', position: 'relative' }}>
                 <WhiteboardCanvas
                   roomName={projectName}
-                  socket={socketRef.current}
+                  socket={socketInstance || socketRef.current}
                   currentUser={{ username, color: '#A93F55' }}
                   readOnly={!isOwner && !projectPermissions.allowDraw}
                   height="100%"
@@ -3819,13 +3825,20 @@ console.log("Stats result:", calculateStats(scores));
                           if (!file) return;
                           const formData = new FormData();
                           formData.append('file', file);
+                          formData.append('room', projectName);
 
                           editor.setProgressState(true);
                           fetch(getApiUrl('/upload'), {
                             method: 'POST',
                             body: formData
                           })
-                            .then(res => res.json())
+                            .then(async res => {
+                              const json = await res.json().catch(() => ({}));
+                              if (!res.ok || !json.location) {
+                                throw new Error(json.error || `Upload failed (${res.status})`);
+                              }
+                              return json;
+                            })
                             .then(json => {
                               editor.setProgressState(false);
                               editor.selection.collapse(false);
@@ -3855,13 +3868,20 @@ console.log("Stats result:", calculateStats(scores));
                           if (!file) return;
                           const formData = new FormData();
                           formData.append('file', file);
+                          formData.append('room', projectName);
 
                           editor.setProgressState(true);
                           fetch(getApiUrl('/upload'), {
                             method: 'POST',
                             body: formData
                           })
-                            .then(res => res.json())
+                            .then(async res => {
+                              const json = await res.json().catch(() => ({}));
+                              if (!res.ok || !json.location) {
+                                throw new Error(json.error || `Upload failed (${res.status})`);
+                              }
+                              return json;
+                            })
                             .then(json => {
                               editor.setProgressState(false);
                               editor.selection.collapse(false);
@@ -3882,17 +3902,20 @@ console.log("Stats result:", calculateStats(scores));
                   images_upload_handler: (blobInfo) => new Promise((resolve, reject) => {
                     const formData = new FormData();
                     formData.append('file', blobInfo.blob(), blobInfo.filename());
+                    formData.append('room', projectName);
 
                     fetch(getApiUrl('/upload'), {
                       method: 'POST',
                       body: formData
                     })
-                      .then(res => {
-                        if (!res.ok) throw new Error('HTTP error ' + res.status);
-                        return res.json();
+                      .then(async res => {
+                        const json = await res.json().catch(() => ({}));
+                        if (!res.ok || !json || typeof json.location !== 'string') {
+                          throw new Error(json?.error || ('HTTP error ' + res.status));
+                        }
+                        return json;
                       })
                       .then(json => {
-                        if (!json || typeof json.location !== 'string') throw new Error('Invalid response');
                         const fullUrl = getApiUrl(json.location);
                         resolve(fullUrl);
                         onUploadSuccess(blobInfo.filename(), fullUrl);
@@ -3913,14 +3936,22 @@ console.log("Stats result:", calculateStats(scores));
 
                     input.onchange = function () {
                       const file = this.files[0];
+                      if (!file) return;
                       const formData = new FormData();
                       formData.append('file', file);
+                      formData.append('room', projectName);
 
                       fetch(getApiUrl('/upload'), {
                         method: 'POST',
                         body: formData
                       })
-                        .then(res => res.json())
+                        .then(async res => {
+                          const json = await res.json().catch(() => ({}));
+                          if (!res.ok || !json.location) {
+                            throw new Error(json.error || `Upload failed (${res.status})`);
+                          }
+                          return json;
+                        })
                         .then(json => {
                           const fullUrl = getApiUrl(json.location);
                           callback(fullUrl, { text: file.name, title: file.name });
@@ -3928,6 +3959,7 @@ console.log("Stats result:", calculateStats(scores));
                         })
                         .catch(err => {
                           console.error('File upload failed:', err);
+                          alert('Upload failed: ' + err.message);
                         });
                     };
 

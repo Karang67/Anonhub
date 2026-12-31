@@ -164,10 +164,15 @@ module.exports = function registerWhiteboardSocketHandlers(socket, io, activeUse
         if (!userData || !userData.rooms.has(roomName)) return;
 
         // Broadcast changes immediately to all other peers in the room
-        socket.to(roomName).emit('whiteboard-remote-changes', {
+        // Forward snapshot only for full syncs (e.g. undo/redo) so late/peer state stays exact
+        const payload = {
             changes: data.changes,
             senderId: socket.id
-        });
+        };
+        if (data.changes?.type === 'full' && data.snapshot) {
+            payload.snapshot = data.snapshot;
+        }
+        socket.to(roomName).emit('whiteboard-remote-changes', payload);
 
         // If a full snapshot is provided, validate size and schedule throttled persistence
         if (data.snapshot) {

@@ -208,6 +208,12 @@ export default function WhiteboardCanvas({
 
   const applyToolToCanvas = useCallback((canvas, tool, color, width, isRO) => {
     if (!canvas) return;
+    if (canvas.upperCanvasEl) {
+      canvas.upperCanvasEl.style.touchAction = (isRO || tool === 'select') ? 'pan-y' : 'none';
+    }
+    if (canvas.wrapperEl) {
+      canvas.wrapperEl.style.touchAction = (isRO || tool === 'select') ? 'pan-y' : 'none';
+    }
     if (isRO) {
       canvas.isDrawingMode = false;
       canvas.selection = false;
@@ -330,9 +336,11 @@ export default function WhiteboardCanvas({
 
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const w = Math.max(Math.floor(entry.contentRect.width), 200);
-        const h = Math.max(Math.floor(entry.contentRect.height), 200);
+        const w = Math.floor(entry.contentRect.width);
+        const h = Math.floor(entry.contentRect.height);
+        if (w < 10 || h < 10) continue; // Ignore hidden tab (display: none)
         canvas.setDimensions({ width: w, height: h });
+        canvas.calcOffset();
         canvas.requestRenderAll();
       }
     });
