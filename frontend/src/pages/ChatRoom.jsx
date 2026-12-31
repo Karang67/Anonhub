@@ -24,7 +24,15 @@ import { deleteRoom } from '../services/api';
 import { useFeatureAccess } from '../context/FeatureAccessContext';
 import AccessKeyModal from '../components/AccessKeyModal';
 import WebRTCCallWidget from '../components/WebRTCCallWidget';
-import './ChatRoom.css';
+
+const HEADER_BTN_BASE = 'inline-flex h-[28px] cursor-pointer items-center justify-center gap-1 rounded-[20px] border px-2 font-sans text-[0.72rem] font-semibold tracking-[0.01em] whitespace-nowrap shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-200 select-none hover:-translate-y-px hover:shadow-[0_3px_8px_rgba(0,0,0,0.08)] active:translate-y-0 sm:h-[29px] sm:px-[9px] sm:text-[0.75rem] md:h-8 md:gap-1.5 md:px-3 md:text-[0.8rem]';
+const ATTACHMENT_CARD = 'mt-1.5 flex max-w-[280px] items-center gap-3 rounded-[10px] border px-3 py-2 text-inherit no-underline transition-all duration-200 hover:-translate-y-px';
+const OWNER_KEY_INPUT = 'box-border w-full rounded-lg border-[1.5px] border-border bg-canvas px-3 py-[9px] text-base text-foreground outline-none transition-all focus:border-primary focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-glow)] md:text-[0.84rem]';
+const OWNER_KEY_BTN = 'w-full cursor-pointer rounded-lg border-none bg-[linear-gradient(135deg,var(--primary-color),var(--primary-hover))] py-[9px] text-[0.84rem] font-bold tracking-[0.3px] text-white transition-all hover:-translate-y-px hover:opacity-88 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0';
+const SWITCH_TRACK = 'relative inline-block h-[18px] w-[34px] shrink-0 cursor-pointer rounded-[20px] bg-border transition-colors duration-220 before:absolute before:top-[2px] before:left-[2px] before:h-[14px] before:w-[14px] before:rounded-full before:bg-white before:shadow-[0_1px_4px_rgba(0,0,0,0.25)] before:transition-transform before:duration-220 peer-checked:bg-primary peer-checked:before:translate-x-[16px]';
+const LIGHTBOX_BACKDROP = 'fixed inset-0 z-[99999] flex items-center justify-center bg-black/88 p-4 backdrop-blur-[8px]';
+const SHARE_MODAL_CARD = 'w-[min(480px,92vw)] rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-lg),var(--shadow-glow)] sm:px-7 sm:pt-7 sm:pb-6';
+const SECTION_TOGGLE = 'flex w-full cursor-pointer items-center gap-[7px] border-none bg-canvas px-3 py-[9px] text-left text-[0.78rem] font-bold tracking-[0.4px] text-muted uppercase transition-colors hover:bg-surface hover:text-primary';
 
 // ─── Image URL detection ─────────────────────────────────────────────────────
 const IMAGE_URL_REGEX = /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i;
@@ -34,22 +42,22 @@ function ChatImageMessage({ fullUrl, filename, onImageClick }) {
 
   if (hasError) {
     return (
-      <a 
-        href={fullUrl} 
-        download={filename} 
-        target="_blank" 
-        rel="noopener noreferrer" 
-        className="chat-attachment-card"
+      <a
+        href={fullUrl}
+        download={filename}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${ATTACHMENT_CARD} border-black/10 bg-black/4 hover:border-white/25 hover:bg-white/15`}
         onClick={e => e.stopPropagation()}
       >
-        <div className="chat-attachment-icon-box">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/12 text-primary">
           <FileText size={18} />
         </div>
-        <div className="chat-attachment-info">
-          <span className="chat-attachment-filename" title={filename}>{filename}</span>
-          <span className="chat-attachment-meta">IMAGE • Click to view / download</span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[0.85rem] font-semibold text-inherit" title={filename}>{filename}</span>
+          <span className="text-[0.72rem] opacity-75">IMAGE • Click to view / download</span>
         </div>
-        <div className="chat-attachment-download-btn">
+        <div className="flex items-center justify-center rounded-md border-none bg-transparent p-1 text-inherit opacity-80 hover:bg-white/10 hover:opacity-100">
           <Download size={15} />
         </div>
       </a>
@@ -57,19 +65,19 @@ function ChatImageMessage({ fullUrl, filename, onImageClick }) {
   }
 
   return (
-    <div className="chat-attachment-image-wrap">
+    <div className="group/img relative mt-1.5 inline-block max-w-full">
       <img
         src={fullUrl}
         alt={filename}
-        className="chat-inline-image"
+        className="mt-1.5 block max-h-[150px] max-w-[180px] cursor-zoom-in rounded-lg border border-black/8 object-cover transition-[opacity,transform] duration-150 hover:scale-[1.02] hover:opacity-90 sm:max-h-[200px] sm:max-w-[240px]"
         onClick={() => onImageClick && onImageClick(fullUrl)}
         onError={() => setHasError(true)}
         loading="lazy"
       />
-      <a 
-        href={fullUrl} 
-        download={filename} 
-        className="chat-img-download-overlay" 
+      <a
+        href={fullUrl}
+        download={filename}
+        className="absolute top-2 right-2 flex items-center justify-center rounded-md bg-black/60 p-1 text-white opacity-0 transition-opacity duration-200 group-hover/img:opacity-100 hover:bg-black/85 [@media(hover:none)_and_(pointer:coarse)]:opacity-85"
         title={`Download ${filename}`}
         onClick={e => e.stopPropagation()}
       >
@@ -124,22 +132,22 @@ function MessageContent({ text, onImageClick }) {
     } catch(e) {}
 
     return (
-      <a 
-        href={fullUrl} 
-        download={filename} 
-        target="_blank" 
-        rel="noopener noreferrer" 
-        className="chat-attachment-card"
+      <a
+        href={fullUrl}
+        download={filename}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${ATTACHMENT_CARD} border-white/12 bg-black/15 hover:border-white/25 hover:bg-white/15`}
         onClick={e => e.stopPropagation()}
       >
-        <div className="chat-attachment-icon-box">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/12 text-current">
           <FileText size={18} />
         </div>
-        <div className="chat-attachment-info">
-          <span className="chat-attachment-filename" title={filename}>{filename}</span>
-          <span className="chat-attachment-meta">{fileType.toUpperCase()} • Click to download</span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[0.85rem] font-semibold text-inherit" title={filename}>{filename}</span>
+          <span className="text-[0.72rem] opacity-75">{fileType.toUpperCase()} • Click to download</span>
         </div>
-        <div className="chat-attachment-download-btn">
+        <div className="flex items-center justify-center rounded-md border-none bg-transparent p-1 text-inherit opacity-80 hover:bg-white/10 hover:opacity-100">
           <Download size={15} />
         </div>
       </a>
@@ -150,10 +158,10 @@ function MessageContent({ text, onImageClick }) {
   const urlRegex = /(https?:\/\/[^\s]+)/g;
   const parts = text.split(urlRegex);
   return (
-    <span className="bubble-content">
+    <span className="break-words whitespace-pre-wrap">
       {parts.map((part, i) =>
         urlRegex.test(part) ? (
-          <a key={i} href={part} className="chat-link" target="_blank" rel="noopener noreferrer">{part}</a>
+          <a key={i} href={part} className="break-all text-secondary underline" target="_blank" rel="noopener noreferrer">{part}</a>
         ) : part
       )}
     </span>
@@ -186,28 +194,39 @@ function ShareModal({ roomName, accessKey, onClose }) {
   };
 
   return (
-    <div className="chat-lightbox" onClick={onClose}>
-      <div className="share-modal" onClick={e => e.stopPropagation()}>
-        <div className="share-modal-header">
-          <h3>🔗 Invite to Room</h3>
-          <button onClick={onClose} aria-label="Close"><X size={18} /></button>
+    <div className={LIGHTBOX_BACKDROP} onClick={onClose}>
+      <div className={SHARE_MODAL_CARD} onClick={e => e.stopPropagation()}>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="m-0 text-[1.1rem] font-extrabold text-primary">🔗 Invite to Room</h3>
+          <button
+            className="flex cursor-pointer items-center rounded-md border-none bg-transparent p-1 text-muted transition-colors hover:bg-canvas hover:text-foreground"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <X size={18} />
+          </button>
         </div>
-        <p className="share-modal-subtitle">
+        <p className="mb-4 text-[0.85rem] leading-[1.5] text-muted">
           Share this link to invite others to <strong>{roomName}</strong>.
-          <span className="share-modal-warning">⚠️ Anyone with this link can join — share privately.</span>
+          <span className="mt-1 block text-[0.78rem] text-amber-500">⚠️ Anyone with this link can join — share privately.</span>
         </p>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
-          <canvas ref={canvasRef} style={{ borderRadius: '8px' }} />
+        <div className="mb-4 flex justify-center">
+          <canvas ref={canvasRef} className="rounded-lg" />
         </div>
-        <div className="share-modal-url-row">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
-            className="share-modal-url-input"
+            className="min-w-0 flex-1 rounded-lg border-[1.5px] border-border bg-canvas px-3 py-2 font-mono text-[0.8rem] text-foreground outline-none"
             value={inviteUrl}
             readOnly
             onClick={e => e.target.select()}
           />
-          <button className={`share-copy-btn ${copied ? 'copied' : ''}`} onClick={handleCopy}>
+          <button
+            className={`flex shrink-0 cursor-pointer items-center justify-center gap-[5px] rounded-lg border-none px-3.5 py-2 text-[0.8rem] font-bold whitespace-nowrap text-white transition-colors ${
+              copied ? 'bg-emerald-600' : 'bg-primary hover:bg-primary-hover'
+            }`}
+            onClick={handleCopy}
+          >
             {copied ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy</>}
           </button>
         </div>
@@ -227,14 +246,18 @@ function ImageLightbox({ src, onClose }) {
   }, [onClose]);
 
   return (
-    <div className="chat-lightbox" onClick={onClose}>
-      <button className="chat-lightbox-close" onClick={onClose} aria-label="Close lightbox">
+    <div className={LIGHTBOX_BACKDROP} onClick={onClose}>
+      <button
+        className="absolute top-4 right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/12 text-white transition-colors hover:bg-white/22"
+        onClick={onClose}
+        aria-label="Close lightbox"
+      >
         <X size={20} />
       </button>
       <img
         src={src}
         alt="Full size"
-        className="chat-lightbox-img"
+        className="max-h-[85vh] max-w-[min(90vw,900px)] rounded-[10px] object-contain shadow-[0_20px_60px_rgba(0,0,0,0.5)]"
         onClick={e => e.stopPropagation()}
       />
     </div>
@@ -775,7 +798,7 @@ export default function ChatRoom() {
   };
 
   return (
-    <div className="chat-page-container">
+    <div className="box-border flex h-[calc(100dvh-var(--header-height,60px))] w-full max-w-full flex-col overflow-hidden p-0 md:h-[calc(100dvh-var(--header-height,60px)-32px)] md:px-6 md:pb-6">
       {/* Access Authentication modal gating */}
       {showOverlay && (
         <AccessKeyModal
@@ -800,16 +823,16 @@ export default function ChatRoom() {
       )}
 
       {/* Primary chat layout view */}
-      <div className="chat-container">
-        <div className="chat-main" onClick={() => { if (mobileSidebarOpen) setMobileSidebarOpen(false); }}>
+      <div className="mx-auto grid h-full w-full max-w-[1300px] flex-1 grid-cols-1 overflow-hidden rounded-none border-x-0 border-y border-border bg-surface shadow-lg md:grid-cols-[1fr_300px] md:rounded-2xl md:border">
+        <div className="flex h-full min-h-0 flex-col bg-black/1" onClick={() => { if (mobileSidebarOpen) setMobileSidebarOpen(false); }}>
 
           {/* Top header bar */}
-          <div className="header-bar">
-            <div className="header-room-name-area">
+          <div className="flex min-h-0 flex-col items-stretch justify-between gap-2.5 border-b border-border bg-surface px-3 py-2.5 text-[0.88rem] font-bold md:min-h-[52px] md:flex-row md:flex-wrap md:items-center md:px-5 md:py-3 md:text-[1.1rem]">
+            <div className="flex min-w-0 flex-1 items-center">
               {isEditingNickname ? (
-                <div className="nickname-edit-row">
+                <div className="flex flex-1 items-center gap-1.5">
                   <input
-                    className="nickname-input"
+                    className="min-w-0 flex-1 rounded-[20px] border-[1.5px] border-primary bg-surface px-2.5 py-1 text-base text-foreground shadow-[0_0_0_3px_var(--accent-glow)] outline-none md:text-[0.85rem]"
                     value={nicknameInput}
                     onChange={e => setNicknameInput(e.target.value)}
                     onKeyDown={e => {
@@ -820,109 +843,121 @@ export default function ChatRoom() {
                     maxLength={50}
                     placeholder="Your nickname..."
                   />
-                  <button className="nickname-save-btn" onClick={handleSaveNickname} title="Save nickname">
+                  <button
+                    className="flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-primary text-white transition-colors hover:bg-primary-hover"
+                    onClick={handleSaveNickname}
+                    title="Save nickname"
+                  >
                     <Check size={13} />
                   </button>
-                  <button className="nickname-cancel-btn" onClick={() => setIsEditingNickname(false)} title="Cancel">
+                  <button
+                    className="flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-canvas text-muted transition-colors hover:text-foreground"
+                    onClick={() => setIsEditingNickname(false)}
+                    title="Cancel"
+                  >
                     <X size={13} />
                   </button>
                 </div>
               ) : (
-                <div className="header-room-title-row">
-                  <span className="header-room-name">Room: {roomName}</span>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="max-w-full truncate text-[0.9rem] font-bold text-foreground md:max-w-[160px] md:text-[0.95rem]">Room: {roomName}</span>
                   <button
-                    className="nickname-edit-trigger"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-[20px] border border-dashed border-border bg-black/4 px-2 py-0.5 text-[0.72rem] whitespace-nowrap text-muted transition-all hover:border-primary hover:bg-[var(--accent-glow)] hover:text-primary"
                     onClick={() => { setNicknameInput(username); setIsEditingNickname(true); }}
                     title="Change your nickname"
                   >
                     <Pencil size={10} />
-                    <span className="nickname-display">{username}</span>
+                    <span className="max-w-[70px] truncate font-semibold sm:max-w-[100px]">{username}</span>
                   </button>
                 </div>
               )}
             </div>
 
-            <div className="header-bar-actions">
+            <div className="flex flex-wrap items-center justify-start gap-1.5 sm:gap-2">
               {/* Share button */}
               <button
                 id="chat-share-btn"
-                className="chat-header-btn chat-header-btn-share"
+                className={`${HEADER_BTN_BASE} border-secondary/30 bg-secondary/12 text-secondary hover:border-secondary hover:bg-secondary hover:text-white`}
                 onClick={() => setShowShareModal(true)}
                 title="Share invite link and QR code"
                 aria-label="Share chat room"
               >
-                <Share2 size={13} className="chat-btn-icon" />
-                <span className="btn-label-text">Share</span>
+                <Share2 size={13} className="shrink-0" />
+                <span>Share</span>
               </button>
 
               {/* Guided Tour */}
               <button
                 onClick={() => setTourStep(0)}
-                className="chat-header-btn chat-header-btn-tour"
+                className={`${HEADER_BTN_BASE} border-purple-500/30 bg-purple-500/12 text-purple-500 hover:border-purple-500 hover:bg-purple-500 hover:text-white`}
                 title="Start interactive guided tour"
                 aria-label="Start Tour"
               >
-                <Sparkles size={13} className="chat-btn-icon" />
-                <span className="btn-label-text">Tour</span>
+                <Sparkles size={13} className="shrink-0" />
+                <span>Tour</span>
               </button>
 
               {/* Multi-select Mode (Owner or user delete allowed) */}
               {(isOwner || roomPermissions.allowUserDelete) && (
                 <button
                   onClick={() => { setIsMultiSelectMode(prev => !prev); setSelectedMessageIds([]); }}
-                  className={`chat-header-btn chat-header-btn-select ${isMultiSelectMode ? 'active' : ''}`}
+                  className={`${HEADER_BTN_BASE} ${
+                    isMultiSelectMode
+                      ? 'border-primary bg-primary text-white shadow-[0_3px_12px_var(--accent-glow)]'
+                      : 'border-border bg-canvas text-muted'
+                  }`}
                   title={isMultiSelectMode ? 'Cancel multi-select' : 'Select messages to delete'}
                   aria-label="Toggle select mode"
                 >
-                  <CheckSquare size={13} className="chat-btn-icon" />
-                  <span className="btn-label-text">{isMultiSelectMode ? 'Cancel' : 'Select'}</span>
+                  <CheckSquare size={13} className="shrink-0" />
+                  <span>{isMultiSelectMode ? 'Cancel' : 'Select'}</span>
                 </button>
               )}
 
               {/* Session Close Button (Clear saved key & session to enter differently) */}
               <button
                 onClick={handleCloseSession}
-                className="chat-header-btn chat-header-btn-session"
+                className={`${HEADER_BTN_BASE} border-amber-500/30 bg-amber-500/12 text-amber-600 hover:border-amber-600 hover:bg-amber-600 hover:text-white`}
                 title="Close active session and clear saved access key to re-enter differently"
                 aria-label="Close session"
               >
-                <KeyRound size={13} className="chat-btn-icon" />
-                <span className="btn-label-text">Close Session</span>
+                <KeyRound size={13} className="shrink-0" />
+                <span>Close Session</span>
               </button>
 
               {/* Exit Room */}
               <button
                 onClick={handleLeaveRoom}
-                className="chat-header-btn chat-header-btn-exit"
+                className={`${HEADER_BTN_BASE} border-red-500/30 bg-red-500/10 text-red-500 hover:border-red-500 hover:bg-red-500 hover:text-white`}
                 title="Exit chat room and return to lobby"
                 aria-label="Exit room"
               >
-                <LogOut size={13} className="chat-btn-icon" />
-                <span className="btn-label-text">Exit</span>
+                <LogOut size={13} className="shrink-0" />
+                <span>Exit</span>
               </button>
 
               {/* Users & Call Panel Toggle */}
               <button
                 id="sidebar-toggle"
-                className="chat-header-btn chat-header-btn-users"
+                className={`${HEADER_BTN_BASE} border-border bg-canvas text-foreground hover:border-secondary hover:bg-secondary/8 hover:text-secondary`}
                 onClick={() => setMobileSidebarOpen(prev => !prev)}
                 title="Toggle users and call panel"
                 aria-label="Toggle users and call"
               >
-                <Users size={13} className="chat-btn-icon" />
-                <span className="chat-users-count-badge">{users.length}</span>
-                <span className="chat-btn-divider">|</span>
-                <PhoneCall size={12} className="chat-btn-icon" />
-                <span className="btn-label-text">Users & Call</span>
+                <Users size={13} className="shrink-0" />
+                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-emerald-500/18 px-[5px] text-[0.72rem] leading-none font-bold text-emerald-500">{users.length}</span>
+                <span className="mx-px font-light opacity-35">|</span>
+                <PhoneCall size={12} className="shrink-0" />
+                <span>Users & Call</span>
               </button>
             </div>
           </div>
 
           {/* Load older messages button */}
           {hasOlderMessages && (
-            <div className="load-older-bar">
+            <div className="flex justify-center border-b border-border bg-canvas py-1.5">
               <button
-                className="load-older-btn"
+                className="inline-flex cursor-pointer items-center gap-[5px] rounded-[20px] border border-border bg-transparent px-3.5 py-1 text-[0.75rem] font-semibold text-muted transition-all hover:border-primary hover:bg-surface hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={handleLoadOlder}
                 disabled={loadingOlder}
               >
@@ -932,15 +967,15 @@ export default function ChatRoom() {
           )}
 
           {/* List of scrollable chat bubbles */}
-          <ul ref={chatMessagesRef} className="chat-messages">
+          <ul ref={chatMessagesRef} className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2.5 overflow-y-auto px-2 py-2.5 [scrollbar-width:thin] sm:gap-3 sm:px-2.5 sm:py-3.5 md:gap-4 md:p-6">
             {messages.map((msg, i) => {
               const isSystem = msg.username === 'System';
               const isOutgoing = msg.username === username;
 
               if (isSystem) {
                 return (
-                  <li key={msg._id || i} className="system-bubble-wrapper">
-                    <div className="system-bubble">{msg.msg}</div>
+                  <li key={msg._id || i} className="mb-1 flex w-full justify-center">
+                    <div className="rounded-[30px] bg-foreground/6 px-4 py-1.5 text-[0.8rem] font-semibold text-muted">{msg.msg}</div>
                   </li>
                 );
               }
@@ -949,88 +984,122 @@ export default function ChatRoom() {
               const reactions = msg.reactions || [];
 
               return (
-                <li key={msg._id || i} className={`message-bubble-wrapper ${isOutgoing ? 'outgoing' : 'incoming'} ${isMultiSelectMode ? 'select-mode' : ''}`}>
+                <li key={msg._id || i} className={`mb-1 flex w-full ${isOutgoing ? 'justify-end' : 'justify-start'}`}>
                   {isMultiSelectMode && (
                     <input
                       type="checkbox"
                       checked={selectedMessageIds.includes(msg._id)}
                       onChange={() => handleToggleSelectMessage(msg._id)}
-                      style={{ marginRight: '12px', cursor: 'pointer', width: '18px', height: '18px', accentColor: 'var(--primary-color)', alignSelf: 'center' }}
+                      className="mr-3 h-[18px] w-[18px] cursor-pointer self-center accent-primary"
                     />
                   )}
                   <div
-                    className="message-bubble"
+                    className={`group/msg relative flex max-w-[86%] flex-col rounded-2xl px-3 py-2 text-[0.88rem] leading-[1.45] shadow-sm transition-all sm:max-w-[80%] sm:px-3.5 sm:py-2.5 sm:text-[0.9rem] md:max-w-[70%] md:px-[18px] md:py-3 md:text-[0.95rem] ${
+                      isOutgoing
+                        ? 'rounded-br-[2px] bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--primary-hover)_100%)] text-white'
+                        : 'rounded-bl-[2px] border border-border bg-canvas text-foreground'
+                    } ${isMultiSelectMode ? 'cursor-pointer' : ''}`}
                     onClick={isMultiSelectMode ? () => handleToggleSelectMessage(msg._id) : undefined}
-                    style={isMultiSelectMode ? { cursor: 'pointer' } : {}}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '15px' }}>
-                        <span className="bubble-sender">{msg.username} {isOutgoing && '(You)'}</span>
-                        {/* Show edit/delete to: owner (any msg) OR non-owner on OWN messages when permission granted */}
-                        {!isEditing && !isMultiSelectMode && msg._id && (
-                          (isOwner || (isOutgoing && (roomPermissions.allowUserEdit || roomPermissions.allowUserDelete)))
-                        ) && (
-                          <div className="message-owner-actions">
-                            {(isOwner || (isOutgoing && roomPermissions.allowUserEdit)) && (
-                              <button onClick={() => { setEditingMessageId(msg._id); setEditingText(msg.msg); }} title="Edit Message">
-                                <Edit2 size={12} />
-                              </button>
-                            )}
-                            {(isOwner || (isOutgoing && roomPermissions.allowUserDelete)) && (
-                              <button onClick={() => handleDeleteMessageClick(msg._id)} title="Delete Message">
-                                <Trash2 size={12} />
-                              </button>
-                            )}
-                          </div>
-                        )}
+                    <div className="flex items-center justify-between gap-[15px]">
+                      <span className={`mb-1 text-[0.7rem] font-extrabold opacity-85 sm:text-[0.75rem] ${isOutgoing ? 'text-white/90' : 'text-primary'}`}>
+                        {msg.username} {isOutgoing && '(You)'}
+                      </span>
+                      {/* Show edit/delete to: owner (any msg) OR non-owner on OWN messages when permission granted */}
+                      {!isEditing && !isMultiSelectMode && msg._id && (
+                        (isOwner || (isOutgoing && (roomPermissions.allowUserEdit || roomPermissions.allowUserDelete)))
+                      ) && (
+                        <div className="flex items-center gap-1">
+                          {(isOwner || (isOutgoing && roomPermissions.allowUserEdit)) && (
+                            <button
+                              className={`inline-flex cursor-pointer items-center justify-center border-none bg-transparent p-0.5 transition-colors ${isOutgoing ? 'text-white/70 hover:text-white' : 'text-muted hover:text-primary'}`}
+                              onClick={() => { setEditingMessageId(msg._id); setEditingText(msg.msg); }}
+                              title="Edit Message"
+                            >
+                              <Edit2 size={12} />
+                            </button>
+                          )}
+                          {(isOwner || (isOutgoing && roomPermissions.allowUserDelete)) && (
+                            <button
+                              className={`inline-flex cursor-pointer items-center justify-center border-none bg-transparent p-0.5 transition-colors ${isOutgoing ? 'text-white/70 hover:text-white' : 'text-muted hover:text-primary'}`}
+                              onClick={() => handleDeleteMessageClick(msg._id)}
+                              title="Delete Message"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {isEditing ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px', width: '100%', minWidth: '180px' }}>
+                      <div className="mt-1.5 flex w-full min-w-[180px] flex-col gap-2">
                         <input
                           type="text"
                           value={editingText}
                           onChange={e => setEditingText(e.target.value)}
-                          style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1.5px solid var(--border-color)', background: 'var(--light-color)', color: 'var(--text-color)', outline: 'none', fontSize: '0.9rem' }}
+                          className="w-full rounded-md border-[1.5px] border-border bg-canvas px-2.5 py-1.5 text-base text-foreground outline-none md:text-[0.9rem]"
                           autoFocus
                           onKeyDown={e => {
                             if (e.key === 'Enter') handleSaveEdit(msg._id);
                             else if (e.key === 'Escape') setEditingMessageId(null);
                           }}
                         />
-                        <div style={{ display: 'flex', gap: '6px', alignSelf: 'flex-end' }}>
-                          <button onClick={() => handleSaveEdit(msg._id)} style={{ padding: '3px 8px', fontSize: '0.75rem', borderRadius: '4px', border: 'none', background: 'var(--primary-color)', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>Save</button>
-                          <button onClick={() => setEditingMessageId(null)} style={{ padding: '3px 8px', fontSize: '0.75rem', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'transparent', color: isOutgoing ? 'white' : 'var(--text-color)', cursor: 'pointer' }}>Cancel</button>
+                        <div className="flex gap-1.5 self-end">
+                          <button
+                            onClick={() => handleSaveEdit(msg._id)}
+                            className="cursor-pointer rounded border-none bg-primary px-2 py-[3px] text-[0.75rem] font-bold text-white"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => setEditingMessageId(null)}
+                            className={`cursor-pointer rounded border border-border bg-transparent px-2 py-[3px] text-[0.75rem] ${isOutgoing ? 'text-white' : 'text-foreground'}`}
+                          >
+                            Cancel
+                          </button>
                         </div>
                       </div>
                     ) : (
                       <MessageContent text={msg.msg} onImageClick={setLightboxSrc} />
                     )}
 
-                    <span className="bubble-time">{formatTime(msg.timestamp)}</span>
+                    <span className="mt-1 self-end text-[0.65rem] opacity-60 sm:text-[0.7rem]">{formatTime(msg.timestamp)}</span>
 
                     {/* Emoji reactions display */}
                     {isFeatureVisible('chat.reactions') && reactions.length > 0 && (
-                      <div className="reaction-badges-row">
-                        {reactions.map(r => (
-                          <button
-                            key={r.emoji}
-                            className={`reaction-badge ${r.users?.includes(username) ? 'mine' : ''}`}
-                            onClick={() => handleToggleReaction(msg._id, r.emoji, reactions)}
-                            title={r.users?.join(', ')}
-                          >
-                            {r.emoji} <span>{r.users?.length}</span>
-                          </button>
-                        ))}
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {reactions.map(r => {
+                          const isMine = r.users?.includes(username);
+                          return (
+                            <button
+                              key={r.emoji}
+                              className={`inline-flex cursor-pointer items-center gap-[3px] rounded-[20px] border-[1.5px] px-2 py-0.5 text-[0.78rem] font-semibold transition-all ${
+                                isOutgoing
+                                  ? isMine
+                                    ? 'border-white/70 bg-white/30 text-white'
+                                    : 'border-white/30 bg-white/15 text-white'
+                                  : isMine
+                                    ? 'border-primary bg-[var(--accent-glow)] text-primary'
+                                    : 'border-border bg-canvas text-foreground hover:border-primary hover:bg-[var(--accent-glow)]'
+                              }`}
+                              onClick={() => handleToggleReaction(msg._id, r.emoji, reactions)}
+                              title={r.users?.join(', ')}
+                            >
+                              {r.emoji} <span>{r.users?.length}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
 
-                    {/* Emoji reaction picker row (hover) */}
+                    {/* Emoji reaction picker row (hover on desktop, always visible on touch) */}
                     {isFeatureVisible('chat.reactions') && can('chat.reactions', 'CREATE') && !isEditing && !isMultiSelectMode && msg._id && (
-                      <div className="reaction-picker-row">
+                      <div className="absolute bottom-[calc(100%+4px)] left-0 z-10 mt-1.5 hidden flex-nowrap gap-[3px] rounded-[20px] border border-border bg-surface px-1.5 py-1 shadow-sm group-hover/msg:flex [@media(hover:none)_and_(pointer:coarse)]:flex [@media(hover:none)_and_(pointer:coarse)]:opacity-92">
                         {EMOJIS.map(emoji => (
                           <button
                             key={emoji}
-                            className="reaction-picker-btn"
+                            className="cursor-pointer rounded-md border-none bg-transparent px-[3px] py-0.5 text-base leading-none transition-transform duration-100 hover:scale-130"
                             onClick={() => handleToggleReaction(msg._id, emoji, reactions)}
                             title={`React with ${emoji}`}
                           >
@@ -1047,39 +1116,47 @@ export default function ChatRoom() {
 
           {/* Real-time typing alerts */}
           {isFeatureVisible('chat.typing_indicator') && (
-            <div className="typing-indicator">
+            <div className="min-h-[24px] px-3 py-1 text-[0.8rem] text-muted italic md:min-h-[28px] md:px-6 md:py-2 md:text-[0.85rem]">
               {typingUser && <span>💬 {typingUser}</span>}
             </div>
           )}
 
           {/* Message Dispatch form / Bulk actions bar */}
           {isMultiSelectMode ? (
-            <div className="message-form select-actions-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--text-muted)' }}>
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-surface px-2.5 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom,10px))] md:px-6 md:py-5">
+              <span className="text-[0.95rem] font-semibold text-muted">
                 {selectedMessageIds.length} message(s) selected
               </span>
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button type="button" onClick={() => { setIsMultiSelectMode(false); setSelectedMessageIds([]); }} className="tab-btn" style={{ padding: '6px 16px', borderRadius: '20px', border: '1px solid var(--border-color)' }}>
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => { setIsMultiSelectMode(false); setSelectedMessageIds([]); }}
+                  className="cursor-pointer rounded-[20px] border border-border bg-transparent px-4 py-1.5 text-sm font-semibold text-foreground"
+                >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDeleteSelected}
                   disabled={selectedMessageIds.length === 0}
-                  className="btn-primary"
-                  style={{ padding: '6px 20px', borderRadius: '20px', width: 'auto', backgroundColor: selectedMessageIds.length === 0 ? 'var(--border-color)' : 'var(--primary-color)', color: 'white', boxShadow: 'none', cursor: selectedMessageIds.length === 0 ? 'not-allowed' : 'pointer' }}
+                  className={`rounded-[20px] border-none px-5 py-1.5 text-sm font-bold text-white ${
+                    selectedMessageIds.length === 0 ? 'cursor-not-allowed bg-border' : 'cursor-pointer bg-primary hover:bg-primary-hover'
+                  }`}
                 >
                   Delete Selected
                 </button>
               </div>
             </div>
           ) : isFeatureVisible('chat.messaging') && can('chat.messaging', 'CREATE') ? (
-            <form className="message-form" onSubmit={handleSendMessage}>
+            <form
+              className="flex shrink-0 gap-1.5 border-t border-border bg-surface px-2 pt-2 pb-[max(10px,env(safe-area-inset-bottom,10px))] sm:gap-2 sm:px-2.5 sm:pt-2.5 md:gap-3 md:px-6 md:py-5"
+              onSubmit={handleSendMessage}
+            >
               {/* Hidden file input */}
               <input
                 ref={fileInputRef}
                 type="file"
-                style={{ display: 'none' }}
+                className="hidden"
                 onChange={handleFileUpload}
                 accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.json,.zip"
               />
@@ -1087,47 +1164,61 @@ export default function ChatRoom() {
               {isFeatureVisible('chat.file_upload') && can('chat.file_upload', 'CREATE') && (isOwner || roomPermissions.allowUserUpload) && (
                 <button
                   type="button"
-                  className="upload-btn"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-border bg-canvas p-0 text-muted transition-all hover:scale-106 hover:border-primary hover:bg-surface hover:text-primary disabled:cursor-not-allowed disabled:opacity-45 md:h-[42px] md:w-[42px]"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
                   title={uploading ? 'Uploading...' : 'Attach a file'}
                   aria-label="Attach file"
                 >
-                  {uploading ? <Upload size={16} className="spin-icon" /> : <Paperclip size={16} />}
+                  {uploading ? <Upload size={16} className="animate-spin" /> : <Paperclip size={16} />}
                 </button>
               )}
               <input
-                className="chat-input"
+                className="min-w-0 flex-1 rounded-[30px] border-[1.5px] border-border bg-canvas px-3 py-2.5 text-base text-foreground outline-none transition-all focus:border-primary focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-glow)] md:px-[18px] md:py-3.5 md:text-[0.95rem]"
                 value={messageInput}
                 onChange={handleInputChange}
                 placeholder="Type your message..."
                 aria-label="Type your message"
                 autoComplete="off"
               />
-              <button type="submit" aria-label="Send message" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                type="submit"
+                aria-label="Send message"
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[30px] border-none bg-primary px-3 text-[0.8rem] font-bold whitespace-nowrap text-white transition-all hover:scale-[1.02] hover:bg-primary-hover sm:px-3.5 sm:text-[0.85rem] md:px-5 md:text-base"
+              >
                 <span>Send</span>
                 <Send size={14} />
               </button>
             </form>
           ) : (
-            <div style={{ padding: '14px 20px', textAlign: 'center', background: 'var(--card-bg)', borderTop: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 600 }}>
+            <div className="border-t border-border bg-surface px-5 py-3.5 text-center text-[0.85rem] font-semibold text-muted">
               🔒 Text messaging is disabled by administrator.
             </div>
           )}
         </div>
 
         {/* Sidebar list of users + call widget */}
-        <aside className={`chat-sidebar ${mobileSidebarOpen ? 'active' : ''}`}>
-          <div className="sidebar-header">
-            <h4>Users in Room ({users.length})</h4>
-            <button className="sidebar-close-btn" onClick={() => setMobileSidebarOpen(false)} title="Close Users Panel">
+        <aside
+          className={`${
+            mobileSidebarOpen
+              ? 'fixed top-0 right-0 bottom-0 z-[1000] flex h-[100dvh] w-[240px] flex-col border-l border-border bg-surface px-4 pt-[calc(var(--header-height,52px)+env(safe-area-inset-top,0px))] pb-[env(safe-area-inset-bottom,0px)] shadow-lg sm:w-[260px]'
+              : 'hidden'
+          } min-h-0 overflow-y-auto md:static md:z-auto md:flex md:h-auto md:w-auto md:flex-col md:border-l md:border-border md:bg-surface md:px-4 md:py-[18px] md:shadow-none`}
+        >
+          <div className="mb-5 flex w-full items-center justify-between">
+            <h4 className="m-0 text-[1.05rem] font-extrabold tracking-[0.5px] text-muted uppercase">Users in Room ({users.length})</h4>
+            <button
+              className="cursor-pointer border-none bg-transparent p-1 text-muted md:hidden"
+              onClick={() => setMobileSidebarOpen(false)}
+              title="Close Users Panel"
+            >
               <X size={18} />
             </button>
           </div>
 
           {/* Voice & Video Call widget */}
           {socketInstance && (
-            <div style={{ padding: '10px 12px 4px' }}>
+            <div className="mb-2 max-h-[300px] shrink-0 overflow-y-auto px-3 pt-2.5 pb-1">
               <WebRTCCallWidget
                 projectName={roomName}
                 socket={socketInstance}
@@ -1138,101 +1229,107 @@ export default function ChatRoom() {
 
           {/* ── Room Permissions Panel (Owner only) ──────────────────────── */}
           {isOwner && (
-            <div className="sidebar-section">
+            <div className="mb-1.5 shrink-0 overflow-hidden rounded-lg border border-border md:mb-1">
               <button
-                className="sidebar-section-toggle"
+                className={SECTION_TOGGLE}
                 onClick={() => setShowPermissionsPanel(p => !p)}
               >
                 <Shield size={13} />
                 <span>Room Permissions</span>
-                <span className="toggle-chevron">{showPermissionsPanel ? '▲' : '▼'}</span>
+                <span className="ml-auto text-[0.6rem] opacity-60">{showPermissionsPanel ? '▲' : '▼'}</span>
               </button>
               {showPermissionsPanel && (
-                <div className="permissions-panel">
-                  <p className="permissions-hint">Control what all users can do in this room.</p>
-                  <label className="perm-toggle-row">
-                    <span className="perm-label">
+                <div className="flex max-h-[420px] flex-col gap-2.5 overflow-y-auto bg-surface px-3 pt-3 pb-3.5">
+                  <p className="m-0 mb-1 text-[0.73rem] leading-[1.45] text-muted">Control what all users can do in this room.</p>
+                  <label className="flex cursor-pointer items-center gap-2 border-b border-border py-1.5">
+                    <span className="flex flex-1 items-center gap-[5px] text-[0.78rem] font-medium text-foreground select-none">
                       <Edit2 size={12} />
                       Allow users to edit messages
                     </span>
                     <input
                       type="checkbox"
-                      className="perm-checkbox"
+                      className="peer hidden"
                       checked={roomPermissions.allowUserEdit}
                       onChange={() => handlePermissionToggle('allowUserEdit')}
                       id="perm-edit"
                     />
-                    <label htmlFor="perm-edit" className="toggle-switch" />
+                    <label htmlFor="perm-edit" className={SWITCH_TRACK} />
                   </label>
-                  <label className="perm-toggle-row">
-                    <span className="perm-label">
+                  <label className="flex cursor-pointer items-center gap-2 border-b border-border py-1.5">
+                    <span className="flex flex-1 items-center gap-[5px] text-[0.78rem] font-medium text-foreground select-none">
                       <Trash2 size={12} />
                       Allow users to delete messages
                     </span>
                     <input
                       type="checkbox"
-                      className="perm-checkbox"
+                      className="peer hidden"
                       checked={roomPermissions.allowUserDelete}
                       onChange={() => handlePermissionToggle('allowUserDelete')}
                       id="perm-delete"
                     />
-                    <label htmlFor="perm-delete" className="toggle-switch" />
+                    <label htmlFor="perm-delete" className={SWITCH_TRACK} />
                   </label>
-                  <label className="perm-toggle-row">
-                    <span className="perm-label">
+                  <label className="flex cursor-pointer items-center gap-2 py-1.5">
+                    <span className="flex flex-1 items-center gap-[5px] text-[0.78rem] font-medium text-foreground select-none">
                       <Paperclip size={12} />
                       Allow users to upload files
                     </span>
                     <input
                       type="checkbox"
-                      className="perm-checkbox"
+                      className="peer hidden"
                       checked={roomPermissions.allowUserUpload}
                       onChange={() => handlePermissionToggle('allowUserUpload')}
                       id="perm-upload"
                     />
-                    <label htmlFor="perm-upload" className="toggle-switch" />
+                    <label htmlFor="perm-upload" className={SWITCH_TRACK} />
                   </label>
 
                   {/* Set Custom Owner Key Section */}
-                  <div style={{ marginTop: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
-                    <p className="permissions-hint" style={{ fontWeight: 600, color: 'var(--text-color)', marginBottom: '4px' }}>
+                  <div className="mt-3 border-t border-border pt-2.5">
+                    <p className="m-0 mb-1 text-[0.73rem] leading-[1.45] font-semibold text-foreground">
                       🔑 Set Secret Owner Key
                     </p>
-                    <p className="permissions-hint" style={{ marginBottom: '8px' }}>
+                    <p className="m-0 mb-2 text-[0.73rem] leading-[1.45] text-muted">
                       Set a secret key to manage owner privileges.
                     </p>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div className="flex gap-1.5">
                       <input
                         type="password"
-                        className="owner-key-input"
+                        className={OWNER_KEY_INPUT}
                         placeholder="New secret Owner Key..."
                         value={newCustomOwnerKey}
                         onChange={e => setNewCustomOwnerKey(e.target.value)}
                         maxLength={128}
                       />
                       <button
-                        className="owner-key-btn"
+                        className={`${OWNER_KEY_BTN} w-auto px-3 whitespace-nowrap`}
                         onClick={handleSaveCustomOwnerKey}
-                        style={{ width: 'auto', padding: '0 12px', whiteSpace: 'nowrap' }}
                       >
                         Save
                       </button>
                     </div>
-                    {customOwnerKeyMsg && <p className={`owner-key-msg ${customOwnerKeyMsg.type}`} style={{ marginTop: '6px' }}>{customOwnerKeyMsg.text}</p>}
+                    {customOwnerKeyMsg && (
+                      <p className={`mt-1.5 rounded-[5px] border px-2 py-[5px] text-[0.74rem] font-semibold ${
+                        customOwnerKeyMsg.type === 'error'
+                          ? 'border-red-500/20 bg-red-500/10 text-red-500'
+                          : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600'
+                      }`}>
+                        {customOwnerKeyMsg.text}
+                      </p>
+                    )}
                   </div>
 
                   {/* Danger Zone */}
-                  <div style={{ marginTop: '14px', borderTop: '1px solid rgba(239, 68, 68, 0.3)', paddingTop: '10px' }}>
-                    <p className="permissions-hint" style={{ fontWeight: 700, color: '#ef4444', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div className="mt-3.5 border-t border-red-500/30 pt-2.5">
+                    <p className="m-0 mb-1 flex items-center gap-1 text-[0.73rem] leading-[1.45] font-bold text-red-500">
                       <AlertTriangle size={12} /> Danger Zone
                     </p>
-                    <p className="permissions-hint" style={{ marginBottom: '8px' }}>
+                    <p className="m-0 mb-2 text-[0.73rem] leading-[1.45] text-muted">
                       Permanently delete this chat room and all messages.
                     </p>
                     <button
-                      className="btn-danger"
                       onClick={() => { setShowDeleteModal(true); setDeleteConfirmText(''); setDeleteError(''); }}
-                      style={{ width: '100%', padding: '6px 12px', borderRadius: '6px', background: '#ef4444', color: '#fff', border: 'none', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                      className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border-none bg-red-500 px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-red-600"
                     >
                       <Trash2 size={12} /> Delete Room
                     </button>
@@ -1244,31 +1341,31 @@ export default function ChatRoom() {
 
           {/* ── Owner Access Key Entry (visible to non-owners) ────────────── */}
           {!isOwner && (
-            <div className="sidebar-section">
+            <div className="mb-1.5 shrink-0 overflow-hidden rounded-lg border border-border md:mb-1">
               <button
-                className="sidebar-section-toggle"
+                className={SECTION_TOGGLE}
                 onClick={() => { setShowOwnerKeyEntry(p => !p); setOwnerKeyError(''); setOwnerKeySuccess(''); }}
               >
                 <Key size={13} />
                 <span>Enter Owner Key</span>
-                <span className="toggle-chevron">{showOwnerKeyEntry ? '▲' : '▼'}</span>
+                <span className="ml-auto text-[0.6rem] opacity-60">{showOwnerKeyEntry ? '▲' : '▼'}</span>
               </button>
               {showOwnerKeyEntry && (
-                <div className="owner-key-panel">
-                  <p className="permissions-hint">Room owners can enter their access key here to reclaim privileges.</p>
+                <div className="flex max-h-[420px] flex-col gap-2.5 overflow-y-auto bg-surface px-3 pt-3 pb-3.5">
+                  <p className="m-0 mb-1 text-[0.73rem] leading-[1.45] text-muted">Room owners can enter their access key here to reclaim privileges.</p>
                   <input
                     type="password"
-                    className="owner-key-input"
+                    className={OWNER_KEY_INPUT}
                     placeholder="Enter access key..."
                     value={ownerKeyInput}
                     onChange={e => { setOwnerKeyInput(e.target.value); setOwnerKeyError(''); setOwnerKeySuccess(''); }}
                     onKeyDown={e => { if (e.key === 'Enter') handleClaimOwnership(); }}
                     maxLength={128}
                   />
-                  {ownerKeyError && <p className="owner-key-msg error">{ownerKeyError}</p>}
-                  {ownerKeySuccess && <p className="owner-key-msg success">{ownerKeySuccess}</p>}
+                  {ownerKeyError && <p className="m-0 rounded-[5px] border border-red-500/20 bg-red-500/10 px-2 py-[5px] text-[0.74rem] font-semibold text-red-500">{ownerKeyError}</p>}
+                  {ownerKeySuccess && <p className="m-0 rounded-[5px] border border-emerald-500/20 bg-emerald-500/10 px-2 py-[5px] text-[0.74rem] font-semibold text-emerald-600">{ownerKeySuccess}</p>}
                   <button
-                    className="owner-key-btn"
+                    className={OWNER_KEY_BTN}
                     onClick={handleClaimOwnership}
                     disabled={claimingOwnership}
                   >
@@ -1279,21 +1376,24 @@ export default function ChatRoom() {
             </div>
           )}
 
-          <ul className="user-list">
+          <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto p-0 [scrollbar-width:thin]">
             {users.map((user, i) => {
               const isMe = user.username === username;
               return (
-                <li key={i} className="user-contact-card">
-                  <div className="contact-avatar" style={{ backgroundColor: getAvatarColor(user.username) }}>
+                <li key={i} className="flex items-center gap-3 rounded-lg border border-transparent bg-black/1 px-3 py-2.5 transition-all hover:border-border hover:bg-canvas">
+                  <div
+                    className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[0.8rem] font-extrabold text-white sm:h-9 sm:w-9 sm:text-[0.95rem]"
+                    style={{ backgroundColor: getAvatarColor(user.username) }}
+                  >
                     {user.username ? user.username.charAt(0).toUpperCase() : '?'}
                   </div>
-                  <div className="contact-info">
-                    <div className="contact-name-row">
-                      <span className="contact-name">{user.username}{isMe && ' (You)'}</span>
-                      <span className="online-indicator"></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="truncate text-[0.82rem] font-bold sm:text-[0.9rem]">{user.username}{isMe && ' (You)'}</span>
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"></span>
                     </div>
-                    <div className="contact-status-row">
-                      <span className="contact-status">online</span>
+                    <div className="mt-0.5 text-[0.75rem] text-muted">
+                      <span>online</span>
                     </div>
                   </div>
                 </li>
@@ -1332,40 +1432,44 @@ export default function ChatRoom() {
 
       {/* ── Room Deletion Confirmation Modal ────────────────────────────── */}
       {showDeleteModal && (
-        <div className="chat-lightbox" onClick={() => !deletingRoom && setShowDeleteModal(false)}>
-          <div className="share-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px', border: '1.5px solid #ef4444' }}>
-            <div className="share-modal-header">
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}>
+        <div className={LIGHTBOX_BACKDROP} onClick={() => !deletingRoom && setShowDeleteModal(false)}>
+          <div className={`${SHARE_MODAL_CARD} max-w-[420px] border-[1.5px] border-red-500`} onClick={e => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="m-0 flex items-center gap-2 text-[1.1rem] font-extrabold text-red-500">
                 <AlertTriangle size={18} /> Delete Room Permanently?
               </h3>
-              <button onClick={() => !deletingRoom && setShowDeleteModal(false)} aria-label="Close"><X size={18} /></button>
+              <button
+                className="flex cursor-pointer items-center rounded-md border-none bg-transparent p-1 text-muted hover:bg-canvas hover:text-foreground"
+                onClick={() => !deletingRoom && setShowDeleteModal(false)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
-            <p className="share-modal-subtitle" style={{ color: 'var(--text-color)', lineHeight: 1.6 }}>
+            <p className="mb-4 text-[0.85rem] leading-[1.6] text-foreground">
               All messages and files associated with <strong>{roomName}</strong> will be permanently removed. This action <strong>cannot be undone</strong>.
             </p>
-            <div style={{ margin: '14px 0' }}>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-muted)' }}>
+            <div className="my-3.5">
+              <label className="mb-1.5 block text-[0.82rem] font-semibold text-muted">
                 Please type <strong>{roomName}</strong> to confirm:
               </label>
               <input
                 type="text"
-                className="owner-key-input"
+                className={`${OWNER_KEY_INPUT} border-red-500`}
                 placeholder={roomName}
                 value={deleteConfirmText}
                 onChange={e => { setDeleteConfirmText(e.target.value); setDeleteError(''); }}
                 disabled={deletingRoom}
                 autoFocus
-                style={{ width: '100%', borderColor: '#ef4444' }}
               />
-              {deleteError && <p className="owner-key-msg error" style={{ marginTop: '6px' }}>{deleteError}</p>}
+              {deleteError && <p className="mt-1.5 rounded-[5px] border border-red-500/20 bg-red-500/10 px-2 py-[5px] text-[0.74rem] font-semibold text-red-500">{deleteError}</p>}
             </div>
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div className="mt-4 flex justify-end gap-2.5">
               <button
                 type="button"
-                className="tab-btn"
                 onClick={() => setShowDeleteModal(false)}
                 disabled={deletingRoom}
-                style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'transparent' }}
+                className="cursor-pointer rounded-lg border border-border bg-transparent px-4 py-2 text-sm font-semibold text-foreground"
               >
                 Cancel
               </button>
@@ -1373,7 +1477,7 @@ export default function ChatRoom() {
                 type="button"
                 onClick={handleDeleteChatRoom}
                 disabled={deletingRoom || deleteConfirmText.trim().toLowerCase() !== roomName.trim().toLowerCase()}
-                style={{ padding: '8px 18px', borderRadius: '8px', background: '#ef4444', color: '#fff', border: 'none', fontWeight: 600, cursor: (deletingRoom || deleteConfirmText.trim().toLowerCase() !== roomName.trim().toLowerCase()) ? 'not-allowed' : 'pointer', opacity: (deleteConfirmText.trim().toLowerCase() !== roomName.trim().toLowerCase()) ? 0.6 : 1 }}
+                className="rounded-lg border-none bg-red-500 px-[18px] py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deletingRoom ? 'Deleting...' : 'Permanently Delete'}
               </button>
