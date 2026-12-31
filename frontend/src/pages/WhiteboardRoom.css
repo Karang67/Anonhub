@@ -425,19 +425,40 @@
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
-    touch-action: none;
     overscroll-behavior: none;
+  }
+
+  .whiteboard-header {
+    padding: env(safe-area-inset-top, 0px) 10px 0;
+    height: calc(52px + env(safe-area-inset-top, 0px));
+    min-height: calc(52px + env(safe-area-inset-top, 0px));
+    flex-shrink: 0;
+    gap: 8px;
   }
 
   .wb-header-center {
     display: none;
   }
 
+  .wb-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 62vw;
+  }
+
+  .wb-header-right::-webkit-scrollbar {
+    display: none;
+  }
+
   .wb-room-tag {
     display: inline-flex !important;
-    padding: 3px 6px !important;
+    padding: 3px 7px !important;
     font-size: 11px !important;
-    max-width: 120px !important;
+    max-width: 115px !important;
   }
 
   .wb-room-label {
@@ -445,7 +466,7 @@
   }
 
   .wb-room-name {
-    max-width: 80px;
+    max-width: 78px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -455,56 +476,35 @@
     display: none !important;
   }
 
-  .whiteboard-header {
-    padding: 0 10px;
-    height: 48px;
-    min-height: 48px;
-    flex-shrink: 0;
-  }
-
   .wb-action-btn {
     padding: 6px !important;
     font-size: 0.75rem !important;
-    height: 34px !important;
-    width: 34px !important;
-    min-width: 34px !important;
+    height: 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 8px !important;
+    border-radius: 9px !important;
     flex-shrink: 0;
   }
 
   .whiteboard-main-viewport {
-    height: calc(100dvh - 48px) !important;
+    height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)) !important;
     min-height: 0 !important;
     flex: 1 1 0% !important;
     overflow: hidden !important;
-    touch-action: none !important;
   }
 
   .wb-modal-card {
     width: 94vw !important;
     max-width: 440px !important;
+    max-height: calc(100dvh - 32px) !important;
+    overflow-y: auto !important;
   }
 }
 
 @media (max-width: 600px) {
-  .whiteboard-page-wrapper {
-    height: 100dvh;
-    max-height: 100dvh;
-    overflow: hidden;
-    touch-action: none;
-    overscroll-behavior: none;
-  }
-
-  .whiteboard-header {
-    padding: 0 8px;
-    height: 48px;
-    min-height: 48px;
-    flex-shrink: 0;
-  }
-
   .wb-brand-name {
     font-size: 0.92rem;
   }
@@ -513,49 +513,35 @@
     display: none;
   }
 
+  /* Keep Switch & Export accessible via horizontal scroll instead of hiding them */
   .wb-action-btn.wb-btn-export,
   .wb-action-btn.wb-btn-switch {
-    display: none !important;
+    display: inline-flex !important;
   }
 
   .wb-action-btn {
-    padding: 4px !important;
-    width: 32px !important;
-    height: 32px !important;
-    min-width: 32px !important;
-  }
-
-  .wb-header-right {
-    gap: 4px;
-    flex-wrap: nowrap;
-  }
-
-  .whiteboard-main-viewport {
-    height: calc(100dvh - 48px) !important;
-    min-height: 0 !important;
-    flex: 1 1 0% !important;
-    overflow: hidden !important;
-    touch-action: none !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 420px) {
   .wb-brand-name {
     font-size: 0.85rem;
   }
 
   .wb-room-tag {
-    display: none !important;
+    max-width: 82px !important;
   }
 
-  .wb-action-btn {
-    width: 30px !important;
-    height: 30px !important;
-    min-width: 30px !important;
+  .wb-room-name {
+    max-width: 58px;
   }
 
   .wb-header-right {
-    gap: 3px;
+    gap: 4px;
+    max-width: 56vw;
   }
 }
 

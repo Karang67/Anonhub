@@ -260,15 +260,25 @@
 }
 
 @media (max-width: 768px) {
-  .whiteboard-canvas-container {
+  /* Bounded height inside ProjectRoom so user can always scroll back up */
+  #pane-sketch .whiteboard-canvas-container {
     height: 62dvh !important;
     min-height: 320px;
   }
 
+  /* Full viewport height inside standalone /whiteboard room */
+  .whiteboard-main-viewport .whiteboard-canvas-container {
+    height: 100% !important;
+    min-height: 0;
+    border-radius: 0;
+    border: none;
+  }
+
   .wb-toolbar {
-    bottom: max(10px, env(safe-area-inset-bottom, 10px));
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
     padding: 6px 10px;
     gap: 6px;
+    max-width: calc(100% - 16px);
   }
 
   .wb-tool-btn {
