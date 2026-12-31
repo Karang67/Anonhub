@@ -21,7 +21,14 @@ import { initSocket, getCookie, setCookie, deleteCookie } from '../services/sock
 import { deleteRoom } from '../services/api';
 import SpreadsheetEditor from '../components/spreadsheet/SpreadsheetEditor';
 import WordEditor from '../components/word/WordEditor';
-import './OfficeBoard.css';
+
+const FORM_GROUP = 'flex flex-col gap-2';
+const FORM_LABEL = 'text-[0.85rem] font-bold text-foreground';
+const FORM_INPUT = 'w-full rounded-[10px] border border-border bg-canvas px-4 py-3 text-base text-foreground outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_var(--accent-glow)] md:text-[0.95rem]';
+const SHARE_BTN = 'inline-flex min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-primary/25 bg-primary/15 px-2 py-1.5 text-[0.78rem] font-bold text-primary no-underline transition-all hover:bg-primary hover:text-white md:px-3.5 md:py-2 md:text-[0.85rem]';
+const EXIT_BTN = 'inline-flex min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-red-500/25 bg-red-500/15 px-2 py-1.5 text-[0.78rem] font-bold text-red-500 no-underline transition-all hover:bg-red-500 hover:text-white md:px-3.5 md:py-2 md:text-[0.85rem]';
+const LIGHTBOX_BACKDROP = 'fixed inset-0 z-[99999] flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-[8px]';
+const MODAL_CARD = 'max-h-[calc(100dvh-32px)] w-[calc(100vw-24px)] max-w-full overflow-y-auto rounded-[14px] border border-border bg-surface px-3.5 py-[18px] shadow-[0_20px_60px_rgba(0,0,0,0.5)] md:w-[min(480px,92vw)] md:p-6';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Spreadsheet Formula Evaluator Helpers
@@ -678,18 +685,18 @@ export default function OfficeBoard() {
     return lines.map((line, idx) => {
       const trimmed = line.trim();
       if (trimmed.startsWith('# ')) {
-        return <h1 key={idx} className="note-preview-h1">{trimmed.replace('# ', '')}</h1>;
+        return <h1 key={idx} className="mt-2.5 mb-3 border-b border-border pb-1 text-[1.4rem] font-extrabold text-foreground">{trimmed.replace('# ', '')}</h1>;
       }
       if (trimmed.startsWith('## ')) {
-        return <h2 key={idx} className="note-preview-h2">{trimmed.replace('## ', '')}</h2>;
+        return <h2 key={idx} className="mt-3.5 mb-2 text-[1.15rem] font-bold text-foreground">{trimmed.replace('## ', '')}</h2>;
       }
       if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-        return <li key={idx} className="note-preview-li">{trimmed.replace(/^[-*]\s+/, '')}</li>;
+        return <li key={idx} className="mb-1 ml-4 list-disc text-[0.88rem] leading-[1.6] text-muted">{trimmed.replace(/^[-*]\s+/, '')}</li>;
       }
       if (trimmed === '') {
-        return <div key={idx} className="note-preview-space" />;
+        return <div key={idx} className="h-3" />;
       }
-      return <p key={idx} className="note-preview-p">{line}</p>;
+      return <p key={idx} className="mt-0 mb-2.5 text-[0.88rem] leading-[1.6] text-muted">{line}</p>;
     });
   };
 
@@ -855,22 +862,23 @@ export default function OfficeBoard() {
 
   if (!roomName) {
     return (
-      <div className="office-landing-container">
-        <div className="office-landing-card">
-          <div className="office-landing-header">
-            <h2>🏢 Connect to Office Board</h2>
-            <p>Collaboratively manage Spreadsheets, Rich Word Docs, Notes, and Kanban Boards in an anonymous workspace room.</p>
+      <div className="flex min-h-[calc(100dvh-var(--header-height,52px))] items-center justify-center bg-[var(--background-gradient)] px-3 py-4 md:min-h-[calc(100dvh-70px)] md:p-5">
+        <div className="w-full max-w-full rounded-[14px] border border-border bg-surface/85 px-[18px] py-6 shadow-[0_20px_40px_rgba(0,0,0,0.3)] backdrop-blur-2xl md:max-w-[480px] md:rounded-2xl md:p-8">
+          <div className="mb-7 text-center">
+            <h2 className="mb-2.5 text-[1.45rem] font-extrabold text-foreground md:text-[1.8rem]">🏢 Connect to Office Board</h2>
+            <p className="text-[0.95rem] leading-[1.5] text-muted">Collaboratively manage Spreadsheets, Rich Word Docs, Notes, and Kanban Boards in an anonymous workspace room.</p>
           </div>
 
-          <form onSubmit={handleJoinOrCreateRoom} className="office-landing-form">
+          <form onSubmit={handleJoinOrCreateRoom} className="flex flex-col gap-5">
             {overlayError && (
-              <div className="office-landing-error">{overlayError}</div>
+              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-3.5 py-2.5 text-center text-[0.88rem] font-semibold text-red-500">{overlayError}</div>
             )}
-            
-            <div className="form-group">
-              <label>Workspace Room Name</label>
+
+            <div className={FORM_GROUP}>
+              <label className={FORM_LABEL}>Workspace Room Name</label>
               <input
                 type="text"
+                className={FORM_INPUT}
                 placeholder="e.g. project-planning"
                 value={roomInput}
                 onChange={e => setRoomInput(e.target.value)}
@@ -878,10 +886,11 @@ export default function OfficeBoard() {
               />
             </div>
 
-            <div className="form-group">
-              <label>Room Access Key</label>
+            <div className={FORM_GROUP}>
+              <label className={FORM_LABEL}>Room Access Key</label>
               <input
                 type="password"
+                className={FORM_INPUT}
                 placeholder="Minimum 4 characters"
                 value={accessKeyInput}
                 onChange={e => setAccessKeyInput(e.target.value)}
@@ -889,7 +898,11 @@ export default function OfficeBoard() {
               />
             </div>
 
-            <button type="submit" disabled={isLoading} className="office-join-btn">
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="cursor-pointer rounded-[10px] border-none bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--primary-hover)_100%)] p-3.5 text-base font-bold text-white shadow-[0_4px_12px_var(--accent-glow)] transition-all hover:-translate-y-px hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            >
               {isLoading ? '🔌 Connecting...' : 'Create or Join Board'}
             </button>
           </form>
@@ -903,47 +916,45 @@ export default function OfficeBoard() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="office-workspace-wrapper">
-      
+    <div className="flex h-[100dvh] min-h-[100dvh] max-w-[100vw] flex-col overflow-x-hidden bg-canvas p-0 text-foreground transition-all duration-300">
+
       {/* Workspace top bar header (Collapsible) */}
       {!isHeaderCollapsed && (
-        <div className="office-header-bar">
-          <div className="office-header-title">
-            <h2>🏢 Office: {roomName}</h2>
-            <span className="office-user-badge">Username: <strong>{username}</strong></span>
+        <div className="z-10 flex shrink-0 flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/90 px-2 py-1.5 backdrop-blur-md sm:px-3 sm:py-2 md:px-6 md:py-3">
+          <div className="flex min-w-0 max-w-[60%] items-center gap-2 md:max-w-none md:gap-4">
+            <h2 className="m-0 max-w-[120px] truncate text-[0.88rem] font-extrabold sm:max-w-[180px] sm:text-[0.95rem] md:max-w-none md:text-[1.25rem]">🏢 Office: {roomName}</h2>
+            <span className="hidden rounded-[20px] border border-border bg-foreground/6 px-2.5 py-1 text-[0.8rem] text-muted md:inline-flex">Username: <strong className="ml-1 text-foreground">{username}</strong></span>
           </div>
 
           {/* Action controls */}
-          <div className="office-header-actions">
-            <div className="office-users-roster">
-              👥 {users.length} connected
+          <div className="ml-auto flex items-center gap-1.5 md:ml-0 md:gap-3">
+            <div className="rounded-lg bg-blue-500/10 px-1.5 py-[3px] text-[0.68rem] font-semibold text-muted sm:px-2 sm:py-1 sm:text-[0.72rem] md:px-3 md:py-1.5 md:text-[0.85rem]">
+              👥 {users.length} <span className="hidden md:inline">connected</span>
             </div>
-            <button className="office-share-btn" onClick={() => setShowShareModal(true)}>
-              <Link2 size={14} /> <span className="btn-text">Share Board</span>
+            <button className={SHARE_BTN} onClick={() => setShowShareModal(true)} title="Share Board">
+              <Link2 size={14} /> <span className="hidden md:inline">Share Board</span>
             </button>
-            <button 
-              className="office-share-btn" 
-              onClick={() => setTourStep(0)} 
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--accent-glow)', color: 'var(--primary-color)' }}
+            <button
+              className={SHARE_BTN}
+              onClick={() => setTourStep(0)}
               title="Start Onboarding Tour"
             >
-              <HelpCircle size={14} /> <span className="btn-text">Quick Guide</span>
+              <HelpCircle size={14} /> <span className="hidden md:inline">Quick Guide</span>
             </button>
             {isOwner && (
               <button
-                className="office-exit-btn"
+                className="inline-flex min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center gap-1 rounded-lg border-none bg-red-500 px-2 py-1.5 text-[0.78rem] font-bold text-white transition-all hover:bg-red-600 md:px-3.5 md:py-2 md:text-[0.85rem]"
                 onClick={() => { setShowDeleteModal(true); setDeleteConfirmText(''); setDeleteError(''); }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#ef4444', color: '#fff', border: 'none', cursor: 'pointer' }}
                 title="Delete this room permanently"
               >
-                <Trash2 size={14} /> <span className="btn-text">Delete Room</span>
+                <Trash2 size={14} /> <span className="hidden md:inline">Delete Room</span>
               </button>
             )}
-            <Link to="/" onClick={() => deleteCookie(`accesskey_office_${roomName}`)} className="office-exit-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <LogOut size={14} /> <span className="btn-text">Leave Suite</span>
+            <Link to="/" onClick={() => deleteCookie(`accesskey_office_${roomName}`)} className={EXIT_BTN} title="Leave Suite">
+              <LogOut size={14} /> <span className="hidden md:inline">Leave Suite</span>
             </Link>
             <button
-              className="office-header-collapse-toggle"
+              className="ml-1 inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-border bg-foreground/8 text-foreground transition-all hover:scale-105 hover:bg-primary hover:text-white"
               onClick={() => setIsHeaderCollapsed(true)}
               title="Collapse Header (Maximize Workspace)"
               aria-label="Collapse Header"
@@ -955,35 +966,47 @@ export default function OfficeBoard() {
       )}
 
       {/* Tabs list Nav Bar */}
-      <div className={`office-tabs-bar ${isHeaderCollapsed ? 'collapsed-mode' : ''}`}>
+      <div className={`flex shrink-0 flex-nowrap items-center justify-between gap-1 overflow-x-auto border-b border-border transition-all duration-200 [scrollbar-width:none] md:gap-2 ${
+        isHeaderCollapsed ? 'bg-surface/95 px-3.5 pt-1 pb-0' : 'bg-surface/90 px-2 pt-1 pb-0 md:px-4 md:pt-1.5'
+      }`}>
         {isHeaderCollapsed && (
-          <div className="compact-room-brand">
-            <span className="compact-room-name">🏢 {roomName}</span>
+          <div className="mr-2 flex items-center rounded-md bg-foreground/6 px-1.5 py-0.5 text-[0.75rem] font-bold whitespace-nowrap text-foreground md:px-2.5 md:text-[0.82rem]">
+            <span className="max-w-[120px] truncate md:max-w-none">🏢 {roomName}</span>
           </div>
         )}
 
-        <div className="office-tabs-group">
-          <button className={`office-tab-btn ${activeTab === 'excel' ? 'active' : ''}`} onClick={() => setActiveTab('excel')}>
-            <Table size={15} /> Spreadsheet (Excel)
-          </button>
-          <button className={`office-tab-btn ${activeTab === 'word' ? 'active' : ''}`} onClick={() => setActiveTab('word')}>
-            <FileText size={15} /> Document (Word)
-          </button>
-          <button className={`office-tab-btn ${activeTab === 'notes' ? 'active' : ''}`} onClick={() => setActiveTab('notes')}>
-            <CheckSquare size={15} /> Smart Notes
-          </button>
-          <button className={`office-tab-btn ${activeTab === 'kanban' ? 'active' : ''}`} onClick={() => setActiveTab('kanban')}>
-            <ListTodo size={15} /> Kanban Board
-          </button>
+        <div className="flex flex-nowrap items-center gap-0.5 md:gap-1">
+          {[
+            { id: 'excel', label: 'Spreadsheet (Excel)', icon: <Table size={15} /> },
+            { id: 'word', label: 'Document (Word)', icon: <FileText size={15} /> },
+            { id: 'notes', label: 'Smart Notes', icon: <CheckSquare size={15} /> },
+            { id: 'kanban', label: 'Kanban Board', icon: <ListTodo size={15} /> }
+          ].map(tab => (
+            <button
+              key={tab.id}
+              className={`flex shrink-0 cursor-pointer items-center gap-1 rounded-t-lg border border-b-0 px-2 py-[5px] text-[0.72rem] font-bold whitespace-nowrap transition-all sm:px-2.5 sm:py-1.5 sm:text-[0.76rem] md:gap-1.5 md:px-3.5 md:py-2 md:text-[0.82rem] ${
+                activeTab === tab.id
+                  ? '-mb-px border-border border-b border-b-[var(--light-color)] bg-canvas text-primary'
+                  : 'border-transparent bg-transparent text-muted hover:bg-foreground/3 hover:text-foreground'
+              }`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.icon} {tab.label}
+            </button>
+          ))}
         </div>
 
         {isHeaderCollapsed && (
-          <div className="compact-header-actions">
-            <button className="compact-action-btn" onClick={() => setShowShareModal(true)} title="Share Room Link">
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-border bg-foreground/8 text-foreground transition-all hover:bg-primary hover:text-white"
+              onClick={() => setShowShareModal(true)}
+              title="Share Room Link"
+            >
               <Link2 size={14} />
             </button>
             <button
-              className="office-header-collapse-toggle"
+              className="ml-1 inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-border bg-foreground/8 text-foreground transition-all hover:scale-105 hover:bg-primary hover:text-white"
               onClick={() => setIsHeaderCollapsed(false)}
               title="Expand Full Header"
               aria-label="Expand Full Header"
@@ -995,11 +1018,11 @@ export default function OfficeBoard() {
       </div>
 
       {/* Main interactive window viewport */}
-      <div className="office-tabs-viewport">
+      <div className="relative flex-1 overflow-hidden bg-canvas">
 
         {/* TABS CONTAINER 1: EXCEL SPREADSHEET */}
         {activeTab === 'excel' && (
-          <div className="office-pane excel-pane" style={{ padding: 0, overflow: 'hidden', height: '100%' }}>
+          <div className="flex h-full w-full min-w-0 flex-col overflow-hidden p-0">
             <SpreadsheetEditor
               roomName={roomName}
               username={username}
@@ -1013,7 +1036,7 @@ export default function OfficeBoard() {
 
         {/* TABS CONTAINER 2: WORD DOCUMENT */}
         {activeTab === 'word' && (
-          <div className="office-pane word-pane" style={{ padding: 0, overflow: 'hidden', height: '100%' }}>
+          <div className="flex h-full w-full min-w-0 flex-col overflow-hidden p-0">
             <WordEditor
               roomName={roomName}
               username={username}
@@ -1027,25 +1050,28 @@ export default function OfficeBoard() {
 
         {/* TABS CONTAINER 3: SMART NOTES */}
         {activeTab === 'notes' && (
-          <div className="office-pane notes-pane">
-            <div className="smart-notes-workspace">
-              
+          <div className="flex h-full w-full min-w-0 flex-col overflow-hidden">
+            <div className="flex h-full flex-col overflow-y-auto bg-canvas md:grid md:grid-cols-[260px_1fr] md:overflow-hidden">
+
               {/* Sidebar list of notes */}
-              <div className="notes-sidebar">
-                <div className="notes-sidebar-header">
-                  <button className="add-note-btn" onClick={handleAddNote}>
+              <div className="flex h-auto max-h-[190px] shrink-0 flex-col border-r-0 border-b border-border bg-black/5 md:h-full md:max-h-none md:border-r md:border-b-0">
+                <div className="flex flex-col gap-1.5 border-b border-border px-2.5 py-2 md:gap-2.5 md:p-3.5">
+                  <button
+                    className="cursor-pointer rounded-lg border-none bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--primary-hover)_100%)] px-3 py-1.5 text-[0.8rem] font-bold text-white transition-all hover:-translate-y-px hover:opacity-90 md:p-2.5 md:text-[0.85rem]"
+                    onClick={handleAddNote}
+                  >
                     ➕ Add Note
                   </button>
                   <input
                     type="text"
-                    className="notes-search-input"
+                    className="rounded-md border border-border bg-foreground/3 px-3 py-2 text-base text-foreground outline-none focus:border-primary md:text-[0.82rem]"
                     placeholder="Search notes..."
                     value={notesSearch}
                     onChange={e => setNotesSearch(e.target.value)}
                   />
                 </div>
 
-                <div className="notes-list">
+                <div className="flex max-h-[110px] flex-1 flex-col gap-1 overflow-y-auto px-2 py-1 md:max-h-none md:gap-1.5 md:p-2">
                   {notes.filter(n => {
                     const title = getNoteTitle(n.content).toLowerCase();
                     const body = n.content.toLowerCase();
@@ -1054,7 +1080,11 @@ export default function OfficeBoard() {
                   }).map(n => (
                     <div
                       key={n.id}
-                      className={`note-list-item ${n.id === activeNoteId ? 'active' : ''}`}
+                      className={`cursor-pointer rounded-lg border border-l-4 px-2.5 py-2 transition-all md:p-3 ${
+                        n.id === activeNoteId
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border bg-foreground/3 hover:bg-foreground/6'
+                      }`}
                       style={{ borderLeftColor: n.color }}
                       onClick={() => {
                         setActiveNoteId(n.id);
@@ -1062,10 +1092,10 @@ export default function OfficeBoard() {
                         setViewMode('original');
                       }}
                     >
-                      <div className="note-item-header">
-                        <span className="note-item-title">{getNoteTitle(n.content)}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[0.85rem] font-bold text-foreground">{getNoteTitle(n.content)}</span>
                         <button
-                          className="note-delete-btn"
+                          className="flex cursor-pointer items-center rounded border-none bg-transparent p-0.5 text-muted hover:bg-red-500/10 hover:text-red-500"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDeleteNote(n.id);
@@ -1074,7 +1104,7 @@ export default function OfficeBoard() {
                           <Trash2 size={12} />
                         </button>
                       </div>
-                      <span className="note-item-time">
+                      <span className="mt-1 block text-[0.7rem] text-muted">
                         {new Date(n.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -1084,40 +1114,40 @@ export default function OfficeBoard() {
 
               {/* Note editor workspace split */}
               {activeNoteId ? (
-                <div className="notes-editor-split">
-                  <div className="notes-editor-half">
-                    <div className="notes-editor-header">
-                      <h3>📝 Raw Markdown Draft</h3>
-                      <button 
+                <div className="flex min-h-[420px] flex-1 flex-col md:grid md:h-full md:min-h-0 md:grid-cols-2">
+                  <div className="flex min-h-[200px] flex-1 flex-col border-r-0 border-b border-border bg-surface md:h-full md:min-h-0 md:border-r md:border-b-0">
+                    <div className="flex shrink-0 items-center justify-between border-b border-border bg-black/5 px-5 py-3">
+                      <h3 className="m-0 text-[0.85rem] font-extrabold text-muted">📝 Raw Markdown Draft</h3>
+                      <button
                         onClick={handleAiOrganize}
                         disabled={isFormattingAi}
-                        className="ai-organize-btn"
+                        className="flex cursor-pointer items-center gap-1.5 rounded-[20px] border-none bg-[linear-gradient(135deg,#8b5cf6_0%,#3b82f6_100%)] px-3 py-1.5 text-[0.78rem] font-bold text-white transition-all hover:-translate-y-px hover:shadow-[0_4px_10px_rgba(139,92,246,0.3)] disabled:opacity-60"
                       >
                         <Sparkles size={14} /> {isFormattingAi ? 'AI Organizing...' : 'AI Organize'}
                       </button>
                     </div>
                     <textarea
-                      className="note-raw-textarea"
+                      className="min-h-[160px] w-full flex-1 resize-none border-none bg-transparent p-3 font-sans text-base leading-[1.6] text-foreground outline-none md:min-h-0 md:p-5 md:text-[0.9rem]"
                       placeholder="Type note dump here (markdown header #, ## and list item - prefixes supported)..."
                       value={notes.find(n => n.id === activeNoteId)?.content || ''}
                       onChange={(e) => handleNoteContentChange(activeNoteId, e.target.value)}
                     />
                   </div>
 
-                  <div className="notes-preview-half">
-                    <div className="notes-preview-header">
-                      <h3>✨ Arranged Preview Layout</h3>
+                  <div className="flex min-h-[200px] flex-1 flex-col bg-surface md:h-full md:min-h-0">
+                    <div className="flex shrink-0 items-center justify-between border-b border-border bg-black/5 px-5 py-3">
+                      <h3 className="m-0 text-[0.85rem] font-extrabold text-muted">✨ Arranged Preview Layout</h3>
                       {formattedContent && (
-                        <div className="notes-preview-actions">
-                          <button 
-                            onClick={toggleViewMode} 
-                            className="notes-preview-toggle-btn"
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={toggleViewMode}
+                            className="cursor-pointer rounded-[20px] border border-border bg-canvas px-2.5 py-1 text-[0.72rem] font-semibold text-foreground transition-colors hover:bg-foreground/8"
                           >
                             Show {viewMode === 'original' ? 'AI Organized' : 'Original'}
                           </button>
-                          <button 
-                            onClick={revertToOriginal} 
-                            className="notes-preview-revert-btn"
+                          <button
+                            onClick={revertToOriginal}
+                            className="cursor-pointer rounded-[20px] border border-red-500/25 bg-red-500/15 px-2.5 py-1 text-[0.72rem] font-semibold text-red-500 transition-colors hover:bg-red-500 hover:text-white"
                             title="Revert to original preview"
                           >
                             Undo
@@ -1125,7 +1155,7 @@ export default function OfficeBoard() {
                         </div>
                       )}
                     </div>
-                    <div className="notes-arranged-viewport">
+                    <div className="flex-1 overflow-y-auto p-5">
                       {parseSmartNotes(
                         (viewMode === 'formatted' && formattedContent)
                           ? formattedContent
@@ -1135,7 +1165,7 @@ export default function OfficeBoard() {
                   </div>
                 </div>
               ) : (
-                <div className="notes-empty-workspace">
+                <div className="flex h-full flex-col items-center justify-center gap-4 text-muted">
                   <FileText size={48} opacity={0.3} />
                   <p>No notes active. Click '➕ Add Note' to create your first note.</p>
                 </div>
@@ -1146,50 +1176,73 @@ export default function OfficeBoard() {
 
         {/* TABS CONTAINER 4: KANBAN BOARD */}
         {activeTab === 'kanban' && (
-          <div className="office-pane kanban-pane">
-            <div className="kanban-workspace">
-              
+          <div className="flex h-full w-full min-w-0 flex-col overflow-x-hidden overflow-y-auto bg-canvas px-2 py-3 md:p-6">
+            <div className="flex h-full flex-row items-stretch gap-3 overflow-x-auto pb-3 snap-x snap-mandatory [scrollbar-width:thin] md:grid md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] md:items-start md:gap-5 md:overflow-visible md:pb-0">
+
               {/* Columns list */}
               {['todo', 'progress', 'done'].map(status => {
                 const columnTitle = { todo: '📋 To Do', progress: '⚡ In Progress', done: '✅ Completed' }[status];
                 const tasksInCol = kanbanTasks.filter(t => t.status === status);
 
                 return (
-                  <div key={status} className={`kanban-column col-${status}`}>
-                    <div className="kanban-col-header">
-                      <h4>{columnTitle} ({tasksInCol.length})</h4>
-                      <button className="kanban-add-card-btn" onClick={() => handleOpenTaskModal(status)}>
+                  <div
+                    key={status}
+                    className="flex h-full max-h-full w-[86vw] max-w-[320px] min-w-[250px] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[0_4px_12px_rgba(0,0,0,0.1)] sm:w-[82vw] sm:min-w-[260px] md:h-auto md:w-auto md:max-w-none md:min-w-0"
+                  >
+                    <div className="flex items-center justify-between border-b border-border bg-foreground/2 px-[18px] py-3.5">
+                      <h4 className="m-0 text-[0.95rem] font-extrabold">{columnTitle} ({tasksInCol.length})</h4>
+                      <button
+                        className="flex cursor-pointer items-center justify-center rounded border-none bg-transparent p-1 text-primary transition-colors hover:bg-primary/12"
+                        onClick={() => handleOpenTaskModal(status)}
+                      >
                         <Plus size={14} />
                       </button>
                     </div>
 
-                    <div className="kanban-col-body">
+                    <div className="flex max-h-[calc(100dvh-220px)] min-h-[150px] flex-col gap-2 overflow-y-auto p-2.5 md:max-h-none md:gap-3 md:p-3.5">
                       {tasksInCol.length === 0 ? (
-                        <div className="kanban-empty-placeholder">Empty column</div>
+                        <div className="rounded-lg border-[1.5px] border-dashed border-border p-6 text-center text-[0.78rem] text-muted italic">Empty column</div>
                       ) : (
                         tasksInCol.map(task => (
-                          <div key={task.id} className="kanban-card">
-                            <div className="kanban-card-header">
-                              <h5>{task.title}</h5>
-                              <div className="kanban-card-actions">
-                                <button onClick={() => handleOpenTaskModal(status, task)} title="Edit Task"><Edit3 size={11} /></button>
-                                <button onClick={() => handleDeleteTask(task.id)} className="delete" title="Delete Task"><Trash2 size={11} /></button>
+                          <div
+                            key={task.id}
+                            className="flex flex-col gap-2 rounded-lg border border-border bg-canvas px-3 py-2.5 shadow-[0_2px_6px_rgba(0,0,0,0.1)] transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-[0_6px_14px_rgba(0,0,0,0.2)] md:px-3.5 md:py-3"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <h5 className="m-0 text-[0.88rem] leading-[1.4] font-bold">{task.title}</h5>
+                              <div className="flex gap-1">
+                                <button
+                                  className="flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded border-none bg-transparent p-0.5 text-muted transition-colors hover:bg-foreground/8 hover:text-foreground md:min-h-0 md:min-w-0"
+                                  onClick={() => handleOpenTaskModal(status, task)}
+                                  title="Edit Task"
+                                >
+                                  <Edit3 size={11} />
+                                </button>
+                                <button
+                                  className="flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded border-none bg-transparent p-0.5 text-muted transition-colors hover:bg-red-500/10 hover:text-red-500 md:min-h-0 md:min-w-0"
+                                  onClick={() => handleDeleteTask(task.id)}
+                                  title="Delete Task"
+                                >
+                                  <Trash2 size={11} />
+                                </button>
                               </div>
                             </div>
-                            {task.desc && <p className="kanban-card-desc">{task.desc}</p>}
-                            
-                            <div className="kanban-card-footer">
+                            {task.desc && <p className="m-0 text-[0.78rem] leading-[1.4] whitespace-pre-wrap text-muted">{task.desc}</p>}
+
+                            <div className="mt-1 flex items-center justify-between border-t border-border/50 pt-2">
                               {status !== 'todo' && (
-                                <button 
+                                <button
+                                  className="min-h-[36px] min-w-[36px] cursor-pointer rounded border-none bg-transparent p-0.5 text-[0.8rem] hover:bg-foreground/8 md:min-h-0 md:min-w-0"
                                   onClick={() => handleMoveTask(task.id, status === 'done' ? 'progress' : 'todo')}
                                   title="Shift Left"
                                 >
                                   ◀️
                                 </button>
                               )}
-                              <span className="kanban-status-badge">{status}</span>
+                              <span className="text-[0.65rem] font-extrabold text-muted uppercase opacity-60">{status}</span>
                               {status !== 'done' && (
-                                <button 
+                                <button
+                                  className="min-h-[36px] min-w-[36px] cursor-pointer rounded border-none bg-transparent p-0.5 text-[0.8rem] hover:bg-foreground/8 md:min-h-0 md:min-w-0"
                                   onClick={() => handleMoveTask(task.id, status === 'todo' ? 'progress' : 'done')}
                                   title="Shift Right"
                                 >
@@ -1212,25 +1265,30 @@ export default function OfficeBoard() {
 
       {/* Share / Invite Modal */}
       {showShareModal && (
-        <div className="chat-lightbox" onClick={() => setShowShareModal(false)}>
-          <div className="share-modal" onClick={e => e.stopPropagation()}>
-            <div className="share-modal-header">
-              <h3>🔗 Invite to Office Board</h3>
-              <button onClick={() => setShowShareModal(false)}><X size={18} /></button>
+        <div className={LIGHTBOX_BACKDROP} onClick={() => setShowShareModal(false)}>
+          <div className={MODAL_CARD} onClick={e => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="m-0 text-[1.1rem] font-bold text-foreground">🔗 Invite to Office Board</h3>
+              <button
+                className="flex cursor-pointer items-center rounded-md border-none bg-transparent p-1 text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                onClick={() => setShowShareModal(false)}
+              >
+                <X size={18} />
+              </button>
             </div>
-            <p className="share-modal-subtitle">
+            <p className="mb-4 text-[0.85rem] leading-[1.5] text-muted">
               Share this link to collaborate in <strong>{roomName}</strong>.
             </p>
-            <div className="share-modal-url-row">
+            <div className="flex flex-col gap-2 md:flex-row">
               <input
                 type="text"
-                className="share-modal-url-input"
+                className="min-w-0 flex-1 rounded-lg border border-border bg-canvas px-3.5 py-2.5 font-mono text-[0.82rem] text-foreground outline-none"
                 value={`${window.location.origin}/office/${encodeURIComponent(roomName)}`}
                 readOnly
                 onClick={e => e.target.select()}
               />
               <button
-                className="share-copy-btn"
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-primary px-4 py-2.5 text-[0.82rem] font-bold whitespace-nowrap text-white transition-all hover:brightness-115 md:w-auto"
                 onClick={() => {
                   const link = `${window.location.origin}/office/${encodeURIComponent(roomName)}`;
                   if (navigator.clipboard?.writeText) {
@@ -1247,18 +1305,24 @@ export default function OfficeBoard() {
 
       {/* Kanban Task Modal */}
       {showTaskModal && (
-        <div className="chat-lightbox">
-          <div className="task-form-modal" onClick={e => e.stopPropagation()}>
-            <div className="task-modal-header">
-              <h3>{taskForm.id ? '✏️ Edit Task' : '➕ Add Task'}</h3>
-              <button onClick={() => setShowTaskModal(false)}><X size={18} /></button>
+        <div className={LIGHTBOX_BACKDROP}>
+          <div className={`${MODAL_CARD} max-w-[440px]`} onClick={e => e.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="m-0 text-[1.15rem] font-extrabold">{taskForm.id ? '✏️ Edit Task' : '➕ Add Task'}</h3>
+              <button
+                className="cursor-pointer border-none bg-transparent text-muted hover:text-foreground"
+                onClick={() => setShowTaskModal(false)}
+              >
+                <X size={18} />
+              </button>
             </div>
-            
-            <form onSubmit={handleSaveTask} className="task-form">
-              <div className="form-group">
-                <label>Task Title</label>
+
+            <form onSubmit={handleSaveTask} className="flex flex-col gap-4">
+              <div className={FORM_GROUP}>
+                <label className={FORM_LABEL}>Task Title</label>
                 <input
                   type="text"
+                  className={FORM_INPUT}
                   placeholder="Task title..."
                   value={taskForm.title}
                   onChange={e => setTaskForm({ ...taskForm, title: e.target.value })}
@@ -1266,18 +1330,20 @@ export default function OfficeBoard() {
                 />
               </div>
 
-              <div className="form-group">
-                <label>Description</label>
+              <div className={FORM_GROUP}>
+                <label className={FORM_LABEL}>Description</label>
                 <textarea
+                  className={`${FORM_INPUT} min-h-[100px] resize-y`}
                   placeholder="Task description (optional)..."
                   value={taskForm.desc}
                   onChange={e => setTaskForm({ ...taskForm, desc: e.target.value })}
                 />
               </div>
 
-              <div className="form-group">
-                <label>Status</label>
+              <div className={FORM_GROUP}>
+                <label className={FORM_LABEL}>Status</label>
                 <select
+                  className={FORM_INPUT}
                   value={taskForm.status}
                   onChange={e => setTaskForm({ ...taskForm, status: e.target.value })}
                 >
@@ -1287,9 +1353,20 @@ export default function OfficeBoard() {
                 </select>
               </div>
 
-              <div className="task-modal-actions">
-                <button type="button" onClick={() => setShowTaskModal(false)} className="task-cancel-btn">Cancel</button>
-                <button type="submit" className="task-save-btn">Save Task</button>
+              <div className="mt-2.5 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowTaskModal(false)}
+                  className="cursor-pointer rounded-lg border border-border bg-transparent px-4 py-2.5 text-[0.85rem] font-bold text-foreground transition-colors hover:bg-foreground/5"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-lg border-none bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--primary-hover)_100%)] px-4 py-2.5 text-[0.85rem] font-bold text-white transition-all hover:shadow-[0_4px_12px_var(--accent-glow)]"
+                >
+                  Save Task
+                </button>
               </div>
             </form>
           </div>
@@ -1297,9 +1374,13 @@ export default function OfficeBoard() {
       )}
 
       {/* Group Chat Drawer Floating Button */}
-      <div className="office-chat-bubble-wrapper">
+      <div className="fixed right-auto bottom-6 left-6 z-[990] h-14 w-14 sm:right-24 sm:left-auto">
         <button
-          className={`office-chat-bubble ${isChatOpen ? 'open' : ''}`}
+          className={`flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-none text-white shadow-[0_4px_16px_var(--accent-glow)] transition-all hover:-translate-y-0.5 hover:scale-108 ${
+            isChatOpen
+              ? 'bg-foreground/90'
+              : 'bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--primary-hover)_100%)]'
+          }`}
           onClick={() => setIsChatOpen(prev => !prev)}
           title="Open Room Group Chat"
           aria-label="Open Room Group Chat"
@@ -1310,40 +1391,44 @@ export default function OfficeBoard() {
 
       {/* ── Room Deletion Confirmation Modal (Owner) ────────────────────── */}
       {showDeleteModal && (
-        <div className="chat-lightbox" onClick={() => !deletingRoom && setShowDeleteModal(false)}>
-          <div className="share-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px', border: '1.5px solid #ef4444' }}>
-            <div className="share-modal-header">
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}>
+        <div className={LIGHTBOX_BACKDROP} onClick={() => !deletingRoom && setShowDeleteModal(false)}>
+          <div className={`${MODAL_CARD} max-w-[420px] border-[1.5px] border-red-500`} onClick={e => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="m-0 flex items-center gap-2 text-[1.1rem] font-bold text-red-500">
                 <AlertTriangle size={18} /> Delete Office Room Permanently?
               </h3>
-              <button onClick={() => !deletingRoom && setShowDeleteModal(false)} aria-label="Close"><X size={18} /></button>
+              <button
+                className="flex cursor-pointer items-center rounded-md border-none bg-transparent p-1 text-muted hover:bg-red-500/10 hover:text-red-500"
+                onClick={() => !deletingRoom && setShowDeleteModal(false)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
-            <p className="share-modal-subtitle" style={{ color: 'var(--text-color)', lineHeight: 1.6 }}>
+            <p className="mb-4 text-[0.85rem] leading-[1.6] text-foreground">
               All spreadsheets, documents, notes, and kanban boards associated with <strong>{roomName}</strong> will be permanently removed. This action <strong>cannot be undone</strong>.
             </p>
-            <div style={{ margin: '14px 0' }}>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-muted)' }}>
+            <div className="my-3.5">
+              <label className="mb-1.5 block text-[0.82rem] font-semibold text-muted">
                 Please type <strong>{roomName}</strong> to confirm:
               </label>
               <input
                 type="text"
-                className="owner-key-input"
+                className={`${FORM_INPUT} border-red-500`}
                 placeholder={roomName}
                 value={deleteConfirmText}
                 onChange={e => { setDeleteConfirmText(e.target.value); setDeleteError(''); }}
                 disabled={deletingRoom}
                 autoFocus
-                style={{ width: '100%', borderColor: '#ef4444' }}
               />
-              {deleteError && <p className="owner-key-msg error" style={{ marginTop: '6px' }}>{deleteError}</p>}
+              {deleteError && <p className="mt-1.5 rounded-[5px] border border-red-500/20 bg-red-500/10 px-2 py-[5px] text-[0.74rem] font-semibold text-red-500">{deleteError}</p>}
             </div>
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div className="mt-4 flex justify-end gap-2.5">
               <button
                 type="button"
-                className="tab-btn"
                 onClick={() => setShowDeleteModal(false)}
                 disabled={deletingRoom}
-                style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'transparent' }}
+                className="cursor-pointer rounded-lg border border-border bg-transparent px-4 py-2 text-sm font-semibold text-foreground"
               >
                 Cancel
               </button>
@@ -1351,7 +1436,7 @@ export default function OfficeBoard() {
                 type="button"
                 onClick={handleDeleteOfficeRoom}
                 disabled={deletingRoom || deleteConfirmText.trim().toLowerCase() !== roomName.trim().toLowerCase()}
-                style={{ padding: '8px 18px', borderRadius: '8px', background: '#ef4444', color: '#fff', border: 'none', fontWeight: 600, cursor: (deletingRoom || deleteConfirmText.trim().toLowerCase() !== roomName.trim().toLowerCase()) ? 'not-allowed' : 'pointer', opacity: (deleteConfirmText.trim().toLowerCase() !== roomName.trim().toLowerCase()) ? 0.6 : 1 }}
+                className="rounded-lg border-none bg-red-500 px-[18px] py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deletingRoom ? 'Deleting...' : 'Permanently Delete'}
               </button>
@@ -1360,47 +1445,68 @@ export default function OfficeBoard() {
         </div>
       )}
 
-      <div className={`office-chat-window ${isChatOpen ? 'open' : ''}`}>
-        <div className="office-chat-header">
-          <div className="office-chat-header-title">
-            <MessageSquare className="office-glow-icon" size={18} />
+      <div
+        className={`fixed right-auto bottom-[calc(86px+env(safe-area-inset-bottom,0px))] left-3 z-[980] flex h-[min(420px,62dvh)] w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-900/92 shadow-[0_12px_40px_rgba(0,0,0,0.3)] backdrop-blur-[20px] transition-all duration-250 sm:right-24 sm:bottom-[90px] sm:left-auto sm:h-[460px] sm:w-[340px] ${
+          isChatOpen ? 'pointer-events-auto scale-100 opacity-100' : 'pointer-events-none scale-[0.92] opacity-0'
+        }`}
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-white/8 bg-black/18 px-4 py-3 text-white">
+          <div className="flex items-center gap-2 text-[0.95rem] font-bold">
+            <MessageSquare className="text-primary" size={18} />
             <span>Office Chat ({users.length})</span>
           </div>
-          <button className="office-chat-close-btn" onClick={() => setIsChatOpen(false)} title="Close Chat">
+          <button
+            className="flex cursor-pointer items-center justify-center rounded border-none bg-transparent p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            onClick={() => setIsChatOpen(false)}
+            title="Close Chat"
+          >
             <X size={16} />
           </button>
         </div>
 
-        <div className="office-chat-body">
-          <div className="office-messages-list">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 [scrollbar-width:thin]">
+          <div className="flex flex-col gap-2.5">
             {chatMessages.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+              <div className="px-5 py-10 text-center text-sm text-slate-400">
                 No messages yet. Send a message to start collaborating!
               </div>
             ) : (
-              chatMessages.map((msg, index) => (
-                <div key={index} className={`office-message-row ${msg.username === username ? 'user' : 'other'}`}>
-                  <div className="office-message-bubble">
-                    <div className="office-message-sender">{msg.username}</div>
-                    <div className="office-message-text">{msg.msg}</div>
-                    <div className="office-message-time">{msg.time}</div>
+              chatMessages.map((msg, index) => {
+                const isMe = msg.username === username;
+                return (
+                  <div key={index} className={`flex w-full ${isMe ? 'justify-end' : 'justify-start'}`}>
+                    <div
+                      className={`flex max-w-[85%] flex-col rounded-lg px-3 py-2 text-[0.82rem] leading-[1.4] shadow-sm ${
+                        isMe
+                          ? 'rounded-br-[2px] bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--primary-hover)_100%)] text-white'
+                          : 'rounded-bl-[2px] border border-white/5 bg-white/8 text-slate-200'
+                      }`}
+                    >
+                      {!isMe && <div className="mb-0.5 text-[0.7rem] font-bold text-white/50">{msg.username}</div>}
+                      <div>{msg.msg}</div>
+                      <div className="mt-1 self-end text-[0.62rem] text-white/40">{msg.time}</div>
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
             <div ref={chatMessagesEndRef} />
           </div>
         </div>
 
-        <form onSubmit={handleSendChatMessage} className="office-chat-footer">
+        <form onSubmit={handleSendChatMessage} className="flex shrink-0 gap-2 border-t border-white/5 bg-black/12 px-3 py-2">
           <input
             type="text"
-            className="office-chat-input"
+            className="min-w-0 flex-1 rounded-[20px] border-[1.5px] border-white/10 bg-black/20 px-3 py-1.5 text-base text-white outline-none transition-colors focus:border-primary md:text-[0.8rem]"
             placeholder="Type a message..."
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
           />
-          <button type="submit" className="office-chat-send-btn" disabled={!chatInput.trim()}>
+          <button
+            type="submit"
+            className="flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-primary text-white transition-transform hover:scale-108 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!chatInput.trim()}
+          >
             <Send size={14} />
           </button>
         </form>
