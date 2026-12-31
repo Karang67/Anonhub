@@ -1,53 +1,28 @@
 /**
  * @file WhiteboardCanvas.jsx
  * @description Real-time collaborative Whiteboard component powered by Fabric.js v7.
- * Zero license key required — works seamlessly on localhost and all production domains.
+ * Styled with Tailwind CSS v4. Zero license key required.
  *
  * FAST MULTIPLAYER SYNC:
  * - Assigns a stable `_wbId` to every object
  * - Broadcasts tiny incremental deltas (`add` / `modify` / `remove`) immediately over Socket.IO
  * - Decimates freehand brush paths (`decimate = 2.5`) so strokes stay crisp and tiny on mobile
- * - Debounces full snapshot saves to MongoDB (1.5s) for persistence & late joiners
- *
- * MOBILE SCROLL FRIENDLY:
- * - Switches `touch-action` between `none` (when drawing) and `pan-y` (when in Scroll/Select mode)
- * - Includes a visible `Scroll` / `Draw` mode right in the toolbar so users can always scroll the page
+ * - Debounces full snapshot saves to MongoDB (600ms) for persistence & late joiners
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Canvas, PencilBrush, Rect, Circle, Line, IText, util } from 'fabric';
 import {
-  MousePointer2,
-  Pen,
-  Minus,
-  Square,
-  Circle as CircleIcon,
-  Type,
-  StickyNote,
-  Eraser,
-  Undo2,
-  Redo2,
-  Trash2,
-  Download
+  MousePointer2, Pen, Minus, Square, Circle as CircleIcon,
+  Type, StickyNote, Eraser, Undo2, Redo2, Trash2, Download
 } from 'lucide-react';
 import { initSocket } from '../../services/socket';
-import './WhiteboardCanvas.css';
 
-const PRESET_COLORS = [
-  '#e11d48',
-  '#2563eb',
-  '#10b981',
-  '#f59e0b',
-  '#8b5cf6',
-  '#0f172a',
-  '#ffffff'
-];
-
+const PRESET_COLORS = ['#e11d48', '#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#0f172a', '#ffffff'];
 const DARK_THEMES = new Set(['dark', 'dracula', 'cyberpunk', 'ocean', 'midnight']);
 
 function isDarkThemeActive() {
-  const t = document.documentElement.getAttribute('data-theme') || 'modern';
-  return DARK_THEMES.has(t);
+  return DARK_THEMES.has(document.documentElement.getAttribute('data-theme') || 'modern');
 }
 
 function makeObjectId() {
@@ -60,9 +35,7 @@ function isValidFabricSnapshot(parsed) {
 
 function ensureObjId(obj) {
   if (!obj) return null;
-  if (!obj._wbId) {
-    obj._wbId = makeObjectId();
-  }
+  if (!obj._wbId) obj._wbId = makeObjectId();
   return obj._wbId;
 }
 
@@ -87,12 +60,11 @@ export default function WhiteboardCanvas({
   const fabricRef = useRef(null);
   const fallbackSocketRef = useRef(null);
 
-  // Always prefer the passed-in socket prop when available
   const activeSocket = socket || fallbackSocketRef.current || (fallbackSocketRef.current = initSocket());
 
   const [isConnected, setIsConnected] = useState(false);
   const [saveIndicator, setSaveIndicator] = useState('Saved');
-  const [activeTool, setActiveTool] = useState('pen'); // select | pen | line | rect | circle | text | note | eraser
+  const [activeTool, setActiveTool] = useState('pen');
   const [strokeColor, setStrokeColor] = useState(() => (isDarkThemeActive() ? '#ffffff' : '#0f172a'));
   const [brushSize, setBrushSize] = useState(3);
   const [isDark, setIsDark] = useState(() => isDarkThemeActive());
@@ -120,7 +92,6 @@ export default function WhiteboardCanvas({
   useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
   useEffect(() => { socketRef.current = activeSocket; }, [activeSocket]);
 
-  // Listen for global theme changes
   useEffect(() => {
     const syncTheme = () => {
       const dark = isDarkThemeActive();
@@ -146,7 +117,6 @@ export default function WhiteboardCanvas({
     setCanRedo(false);
   }, []);
 
-  // Debounced full snapshot save for DB persistence & late joiners
   const scheduleFullSnapshotSave = useCallback((canvas) => {
     if (!canvas || isRestoringRef.current) return;
     if (snapshotDebounceRef.current) clearTimeout(snapshotDebounceRef.current);
@@ -155,16 +125,10 @@ export default function WhiteboardCanvas({
         const jsonObj = canvas.toJSON(['_wbId']);
         const jsonStr = JSON.stringify(jsonObj);
         pushHistory(jsonStr);
-        try {
-          localStorage.setItem(`wb_fabric_${roomName}`, jsonStr);
-        } catch (_) {}
+        try { localStorage.setItem(`wb_fabric_${roomName}`, jsonStr); } catch (_) {}
         const sock = socketRef.current;
         if (sock && sock.connected) {
-          sock.emit('whiteboard-changes', {
-            roomName,
-            changes: { type: 'snapshot-only' },
-            snapshot: jsonStr
-          });
+          sock.emit('whiteboard-changes', { roomName, changes: { type: 'snapshot-only' }, snapshot: jsonStr });
         }
         setSaveIndicator('Saved');
       } catch (err) {
@@ -173,7 +137,6 @@ export default function WhiteboardCanvas({
     }, 600);
   }, [roomName, pushHistory]);
 
-  // Instant tiny delta broadcast (add / modify / remove) — renders in <50ms on other devices
   const emitDelta = useCallback((action, obj, canvas) => {
     if (isRestoringRef.current || readOnlyRef.current) return;
     const sock = socketRef.current;
@@ -182,10 +145,7 @@ export default function WhiteboardCanvas({
       const payload = action === 'remove'
         ? { type: 'delta', action: 'remove', id: ensureObjId(obj) }
         : { type: 'delta', action, id: ensureObjId(obj), object: serializeObject(obj) };
-      sock.emit('whiteboard-changes', {
-        roomName,
-        changes: payload
-      });
+      sock.emit('whiteboard-changes', { roomName, changes: payload });
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       saveTimerRef.current = setTimeout(() => setSaveIndicator('Saved'), 450);
     }
@@ -199,14 +159,11 @@ export default function WhiteboardCanvas({
       if (!isValidFabricSnapshot(parsed)) return;
       isRestoringRef.current = true;
       canvas.loadFromJSON(parsed).then(() => {
-        // Ensure all loaded objects have _wbId
-        canvas.getObjects().forEach(o => ensureObjId(o));
+        canvas.getObjects().forEach((o) => ensureObjId(o));
         canvas.backgroundColor = isDarkRef.current ? '#0f172a' : '#ffffff';
         canvas.requestRenderAll();
         isRestoringRef.current = false;
-        if (saveToHistory) {
-          pushHistory(JSON.stringify(parsed));
-        }
+        if (saveToHistory) pushHistory(JSON.stringify(parsed));
       }).catch((err) => {
         isRestoringRef.current = false;
         console.warn('[WHITEBOARD] loadFromJSON warning:', err);
@@ -217,7 +174,6 @@ export default function WhiteboardCanvas({
     }
   }, [pushHistory]);
 
-  // Apply incremental remote delta without reloading the entire canvas
   const applyRemoteDelta = useCallback(async (canvas, changes) => {
     if (!canvas || !changes || changes.type !== 'delta') return;
     const { action, id, object } = changes;
@@ -225,8 +181,7 @@ export default function WhiteboardCanvas({
 
     isRestoringRef.current = true;
     try {
-      const existing = canvas.getObjects().find(o => o._wbId === id);
-
+      const existing = canvas.getObjects().find((o) => o._wbId === id);
       if (action === 'remove') {
         if (existing) {
           canvas.remove(existing);
@@ -235,21 +190,13 @@ export default function WhiteboardCanvas({
       } else if (action === 'add' && object) {
         if (!existing) {
           const enlivened = await util.enlivenObjects([object]);
-          enlivened.forEach(obj => {
-            obj._wbId = id;
-            canvas.add(obj);
-          });
+          enlivened.forEach((obj) => { obj._wbId = id; canvas.add(obj); });
           canvas.requestRenderAll();
         }
       } else if (action === 'modify' && object) {
-        if (existing) {
-          canvas.remove(existing);
-        }
+        if (existing) canvas.remove(existing);
         const enlivened = await util.enlivenObjects([object]);
-        enlivened.forEach(obj => {
-          obj._wbId = id;
-          canvas.add(obj);
-        });
+        enlivened.forEach((obj) => { obj._wbId = id; canvas.add(obj); });
         canvas.requestRenderAll();
       }
     } catch (err) {
@@ -259,7 +206,6 @@ export default function WhiteboardCanvas({
     }
   }, []);
 
-  // Apply tool settings to Fabric canvas
   const applyToolToCanvas = useCallback((canvas, tool, color, width, isRO) => {
     if (!canvas) return;
     if (isRO) {
@@ -268,7 +214,6 @@ export default function WhiteboardCanvas({
       canvas.skipTargetFind = true;
       return;
     }
-
     canvas.skipTargetFind = false;
     if (tool === 'pen') {
       canvas.isDrawingMode = true;
@@ -276,7 +221,7 @@ export default function WhiteboardCanvas({
       const brush = new PencilBrush(canvas);
       brush.color = color;
       brush.width = width;
-      brush.decimate = 2.5; // Keeps strokes crisp while shrinking payload size massively
+      brush.decimate = 2.5;
       canvas.freeDrawingBrush = brush;
     } else if (tool === 'eraser') {
       canvas.isDrawingMode = true;
@@ -295,36 +240,26 @@ export default function WhiteboardCanvas({
     }
   }, []);
 
-  // Initialize Fabric.js Canvas
   useEffect(() => {
     if (!canvasElRef.current || !containerRef.current) return;
-
     const rect = containerRef.current.getBoundingClientRect();
-    const initW = Math.max(Math.floor(rect.width), 300);
-    const initH = Math.max(Math.floor(rect.height), 300);
-
     const canvas = new Canvas(canvasElRef.current, {
-      width: initW,
-      height: initH,
+      width: Math.max(Math.floor(rect.width), 300),
+      height: Math.max(Math.floor(rect.height), 300),
       backgroundColor: isDarkRef.current ? '#0f172a' : '#ffffff',
       preserveObjectStacking: true
     });
 
     fabricRef.current = canvas;
     applyToolToCanvas(canvas, activeToolRef.current, strokeColorRef.current, brushSizeRef.current, readOnlyRef.current);
-
     pushHistory(JSON.stringify(canvas.toJSON(['_wbId'])));
 
     try {
       const cached = localStorage.getItem(`wb_fabric_${roomName}`);
-      if (cached) {
-        loadSnapshotData(canvas, cached, true);
-      }
+      if (cached) loadSnapshotData(canvas, cached, true);
     } catch (_) {}
 
-    if (onEditorMount) {
-      onEditorMount(canvas);
-    }
+    if (onEditorMount) onEditorMount(canvas);
 
     const onMouseDown = (opt) => {
       if (readOnlyRef.current) return;
@@ -338,49 +273,15 @@ export default function WhiteboardCanvas({
       let created = null;
 
       if (tool === 'rect') {
-        created = new Rect({
-          left: pointer.x - 50,
-          top: pointer.y - 35,
-          width: 100,
-          height: 70,
-          fill: 'transparent',
-          stroke: color,
-          strokeWidth: size,
-          rx: 6,
-          ry: 6
-        });
+        created = new Rect({ left: pointer.x - 50, top: pointer.y - 35, width: 100, height: 70, fill: 'transparent', stroke: color, strokeWidth: size, rx: 6, ry: 6 });
       } else if (tool === 'circle') {
-        created = new Circle({
-          left: pointer.x - 40,
-          top: pointer.y - 40,
-          radius: 40,
-          fill: 'transparent',
-          stroke: color,
-          strokeWidth: size
-        });
+        created = new Circle({ left: pointer.x - 40, top: pointer.y - 40, radius: 40, fill: 'transparent', stroke: color, strokeWidth: size });
       } else if (tool === 'line') {
-        created = new Line([pointer.x - 50, pointer.y, pointer.x + 50, pointer.y], {
-          stroke: color,
-          strokeWidth: size
-        });
+        created = new Line([pointer.x - 50, pointer.y, pointer.x + 50, pointer.y], { stroke: color, strokeWidth: size });
       } else if (tool === 'text') {
-        created = new IText('Type here', {
-          left: pointer.x,
-          top: pointer.y,
-          fill: color,
-          fontSize: 20,
-          fontFamily: 'Inter, system-ui, sans-serif'
-        });
+        created = new IText('Type here', { left: pointer.x, top: pointer.y, fill: color, fontSize: 20, fontFamily: 'Inter, system-ui, sans-serif' });
       } else if (tool === 'note') {
-        created = new IText('Sticky note', {
-          left: pointer.x - 60,
-          top: pointer.y - 40,
-          fill: '#1e293b',
-          backgroundColor: '#fef08a',
-          fontSize: 16,
-          padding: 12,
-          fontFamily: 'Inter, system-ui, sans-serif'
-        });
+        created = new IText('Sticky note', { left: pointer.x - 60, top: pointer.y - 40, fill: '#1e293b', backgroundColor: '#fef08a', fontSize: 16, padding: 12, fontFamily: 'Inter, system-ui, sans-serif' });
       }
 
       if (created) {
@@ -398,7 +299,6 @@ export default function WhiteboardCanvas({
     };
 
     let lastPresenceEmit = 0;
-
     const onMouseMove = (opt) => {
       const sock = socketRef.current;
       if (!sock || !sock.connected || !roomName) return;
@@ -407,36 +307,19 @@ export default function WhiteboardCanvas({
       lastPresenceEmit = now;
       try {
         const pointer = canvas.getScenePoint ? canvas.getScenePoint(opt.e) : canvas.getPointer(opt.e);
-        if (pointer) {
-          sock.emit('whiteboard-presence', {
-            roomName,
-            presence: { x: pointer.x, y: pointer.y }
-          });
-        }
+        if (pointer) sock.emit('whiteboard-presence', { roomName, presence: { x: pointer.x, y: pointer.y } });
       } catch (_) {}
     };
 
     const onPathCreated = (opt) => {
       if (isRestoringRef.current || readOnlyRef.current) return;
-      const pathObj = opt?.path;
-      if (pathObj) {
-        ensureObjId(pathObj);
-        emitDelta('add', pathObj, canvas);
-      }
+      if (opt?.path) { ensureObjId(opt.path); emitDelta('add', opt.path, canvas); }
     };
-
     const onObjectModified = (opt) => {
-      if (isRestoringRef.current || readOnlyRef.current) return;
-      if (opt?.target) {
-        emitDelta('modify', opt.target, canvas);
-      }
+      if (!isRestoringRef.current && !readOnlyRef.current && opt?.target) emitDelta('modify', opt.target, canvas);
     };
-
     const onObjectRemoved = (opt) => {
-      if (isRestoringRef.current || readOnlyRef.current) return;
-      if (opt?.target) {
-        emitDelta('remove', opt.target, canvas);
-      }
+      if (!isRestoringRef.current && !readOnlyRef.current && opt?.target) emitDelta('remove', opt.target, canvas);
     };
 
     canvas.on('mouse:down', onMouseDown);
@@ -456,8 +339,7 @@ export default function WhiteboardCanvas({
     resizeObserver.observe(containerRef.current);
 
     const handleKeyDown = (e) => {
-      if (readOnlyRef.current) return;
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (readOnlyRef.current || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
       const activeObj = canvas.getActiveObject();
       if (!activeObj || activeObj.isEditing) return;
       const tag = document.activeElement?.tagName;
@@ -478,48 +360,28 @@ export default function WhiteboardCanvas({
     };
   }, [roomName, applyToolToCanvas, emitDelta, loadSnapshotData, onEditorMount, pushHistory]);
 
-  // Update brush/tool whenever settings change
   useEffect(() => {
     applyToolToCanvas(fabricRef.current, activeTool, strokeColor, brushSize, readOnly);
   }, [activeTool, strokeColor, brushSize, readOnly, isDark, applyToolToCanvas]);
 
-  // Socket.IO multiplayer sync
   useEffect(() => {
     if (!activeSocket || !roomName) return;
-
     setIsConnected(activeSocket.connected);
 
     const onConnect = () => {
       setIsConnected(true);
-      activeSocket.emit('join whiteboard', {
-        roomName,
-        username: currentUser?.username,
-        color: currentUser?.color
-      });
+      activeSocket.emit('join whiteboard', { roomName, username: currentUser?.username, color: currentUser?.color });
     };
-
-    const onDisconnect = () => {
-      setIsConnected(false);
-    };
-
+    const onDisconnect = () => setIsConnected(false);
     const onInit = (data) => {
-      if (data && data.snapshot && data.snapshot !== '{}' && fabricRef.current) {
-        loadSnapshotData(fabricRef.current, data.snapshot, true);
-      }
+      if (data?.snapshot && data.snapshot !== '{}' && fabricRef.current) loadSnapshotData(fabricRef.current, data.snapshot, true);
     };
-
     const onRemoteChanges = ({ changes, snapshot, senderId }) => {
       if (senderId === activeSocket.id || !fabricRef.current) return;
-      if (changes && changes.type === 'delta') {
-        applyRemoteDelta(fabricRef.current, changes);
-      } else if (changes && changes.type === 'snapshot-only') {
-        // Ignore periodic DB-sync-only broadcasts so we never flicker or overwrite live drawing
-        return;
-      } else if (snapshot) {
-        loadSnapshotData(fabricRef.current, snapshot, false);
-      }
+      if (changes?.type === 'delta') applyRemoteDelta(fabricRef.current, changes);
+      else if (changes?.type === 'snapshot-only') return;
+      else if (snapshot) loadSnapshotData(fabricRef.current, snapshot, false);
     };
-
     const onRemotePresence = (data) => {
       if (!data || data.userId === activeSocket.id || !data.presence) return;
       const { userId, username, color, presence } = data;
@@ -527,32 +389,16 @@ export default function WhiteboardCanvas({
         ...prev,
         [userId]: { x: presence.x, y: presence.y, username: username || 'Guest', color: color || '#2563eb' }
       }));
-
-      if (cursorTimersRef.current.has(userId)) {
-        clearTimeout(cursorTimersRef.current.get(userId));
-      }
+      if (cursorTimersRef.current.has(userId)) clearTimeout(cursorTimersRef.current.get(userId));
       const timer = setTimeout(() => {
-        setRemoteCursors((prev) => {
-          const next = { ...prev };
-          delete next[userId];
-          return next;
-        });
+        setRemoteCursors((prev) => { const next = { ...prev }; delete next[userId]; return next; });
       }, 4000);
       cursorTimersRef.current.set(userId, timer);
     };
-
-    const onUsers = (userList) => {
-      if (onRosterUpdate) onRosterUpdate(userList || []);
-    };
-
+    const onUsers = (userList) => { if (onRosterUpdate) onRosterUpdate(userList || []); };
     const onUserLeft = ({ userId }) => {
-      setRemoteCursors((prev) => {
-        const next = { ...prev };
-        delete next[userId];
-        return next;
-      });
+      setRemoteCursors((prev) => { const next = { ...prev }; delete next[userId]; return next; });
     };
-
     const onCleared = ({ senderId }) => {
       if (senderId === activeSocket.id || !fabricRef.current) return;
       isRestoringRef.current = true;
@@ -560,9 +406,7 @@ export default function WhiteboardCanvas({
       fabricRef.current.backgroundColor = isDarkRef.current ? '#0f172a' : '#ffffff';
       fabricRef.current.requestRenderAll();
       isRestoringRef.current = false;
-      try {
-        localStorage.removeItem(`wb_fabric_${roomName}`);
-      } catch (_) {}
+      try { localStorage.removeItem(`wb_fabric_${roomName}`); } catch (_) {}
     };
 
     activeSocket.on('connect', onConnect);
@@ -574,11 +418,8 @@ export default function WhiteboardCanvas({
     activeSocket.on('whiteboard-user-left', onUserLeft);
     activeSocket.on('whiteboard-cleared', onCleared);
 
-    if (activeSocket.connected) {
-      onConnect();
-    } else {
-      activeSocket.connect();
-    }
+    if (activeSocket.connected) onConnect();
+    else activeSocket.connect();
 
     return () => {
       activeSocket.off('connect', onConnect);
@@ -602,10 +443,7 @@ export default function WhiteboardCanvas({
     setCanUndo(historyIdxRef.current > 0);
     setCanRedo(historyIdxRef.current < historyRef.current.length - 1);
     loadSnapshotData(fabricRef.current, snap, false);
-    const sock = socketRef.current;
-    if (sock && sock.connected) {
-      sock.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
-    }
+    if (socketRef.current?.connected) socketRef.current.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
   };
 
   const handleRedo = () => {
@@ -615,10 +453,7 @@ export default function WhiteboardCanvas({
     setCanUndo(historyIdxRef.current > 0);
     setCanRedo(historyIdxRef.current < historyRef.current.length - 1);
     loadSnapshotData(fabricRef.current, snap, false);
-    const sock = socketRef.current;
-    if (sock && sock.connected) {
-      sock.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
-    }
+    if (socketRef.current?.connected) socketRef.current.emit('whiteboard-changes', { roomName, changes: { type: 'full' }, snapshot: snap });
   };
 
   const handleClear = () => {
@@ -630,13 +465,8 @@ export default function WhiteboardCanvas({
     fabricRef.current.requestRenderAll();
     isRestoringRef.current = false;
     pushHistory(JSON.stringify(fabricRef.current.toJSON(['_wbId'])));
-    try {
-      localStorage.removeItem(`wb_fabric_${roomName}`);
-    } catch (_) {}
-    const sock = socketRef.current;
-    if (sock && sock.connected) {
-      sock.emit('whiteboard-clear', { roomName });
-    }
+    try { localStorage.removeItem(`wb_fabric_${roomName}`); } catch (_) {}
+    if (socketRef.current?.connected) socketRef.current.emit('whiteboard-clear', { roomName });
   };
 
   const handleExportPng = () => {
@@ -663,31 +493,38 @@ export default function WhiteboardCanvas({
     { id: 'eraser', label: 'Eraser', icon: Eraser }
   ];
 
-  // When in select mode or readOnly, allow vertical page scrolling on mobile!
   const allowScroll = readOnly || activeTool === 'select';
 
   return (
     <div
       ref={containerRef}
-      className={`whiteboard-canvas-container ${isDark ? 'wb-dark' : 'wb-light'} ${allowScroll ? 'wb-allow-scroll' : 'wb-drawing'}`}
-      style={{ height, position: 'relative', width: '100%', overflow: 'hidden' }}
+      style={{ height }}
+      className={`whiteboard-canvas-container relative w-full min-h-[320px] overflow-hidden rounded-xl border ${
+        isDark ? 'border-white/10 bg-[#0f172a]' : 'border-border bg-white'
+      } ${allowScroll ? 'touch-pan-y' : 'touch-none overscroll-none'}`}
     >
-      {/* Real-time Status Badge */}
-      <div className="whiteboard-status-badge">
-        <div className={`status-dot ${isConnected ? 'connected' : 'connecting'}`} />
+      {/* Status Badge */}
+      <div
+        className={`pointer-events-none absolute top-3 right-3.5 z-20 inline-flex select-none items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-md backdrop-blur-md ${
+          isDark
+            ? 'border-white/15 bg-slate-900/80 text-slate-100'
+            : 'border-slate-900/10 bg-white/90 text-slate-900'
+        }`}
+      >
+        <span className={`h-2 w-2 rounded-full ${isConnected ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]' : 'bg-amber-500'}`} />
         <span>{isConnected ? 'Live Sync' : 'Connecting...'}</span>
-        <span className="save-indicator">&bull; {saveIndicator}</span>
+        <span className="text-[10px] font-medium opacity-70">&bull; {saveIndicator}</span>
       </div>
 
       {/* Fabric.js Canvas */}
-      <canvas ref={canvasElRef} className="wb-fabric-el" />
+      <canvas ref={canvasElRef} className="block" />
 
       {/* Remote Peer Cursors */}
-      <div className="remote-cursors-layer" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden="true">
         {Object.entries(remoteCursors).map(([userId, cursor]) => (
           <div
             key={userId}
-            className="remote-cursor-item"
+            className="pointer-events-none absolute flex flex-col items-start transition-[left,top] duration-75 ease-out"
             style={{ left: `${cursor.x}px`, top: `${cursor.y}px` }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -698,94 +535,143 @@ export default function WhiteboardCanvas({
                 strokeWidth="1.5"
               />
             </svg>
-            <span className="remote-cursor-label" style={{ backgroundColor: cursor.color || '#2563eb' }}>
+            <span
+              className="-mt-1 ml-3 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold text-white shadow"
+              style={{ backgroundColor: cursor.color || '#2563eb' }}
+            >
               {cursor.username}
             </span>
           </div>
         ))}
       </div>
 
-      {/* Floating Bottom Toolbar */}
-      <div className="wb-toolbar" role="toolbar" aria-label="Whiteboard tools">
+      {/* Floating Bottom Glass Toolbar */}
+      <div
+        role="toolbar"
+        aria-label="Whiteboard tools"
+        className={`absolute bottom-[max(12px,env(safe-area-inset-bottom,12px))] left-1/2 z-30 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-2xl border px-3 py-1.5 shadow-xl backdrop-blur-xl [scrollbar-width:none] ${
+          isDark
+            ? 'border-white/15 bg-slate-900/85'
+            : 'border-slate-900/10 bg-white/90'
+        }`}
+      >
         {!readOnly && (
           <>
-            <div className="wb-tool-group">
+            <div className="inline-flex items-center gap-1">
               {tools.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   type="button"
-                  className={`wb-tool-btn ${activeTool === id ? 'active' : ''}`}
                   onClick={() => setActiveTool(id)}
                   title={label}
                   aria-label={label}
+                  className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none transition ${
+                    activeTool === id
+                      ? 'bg-primary text-white shadow-sm'
+                      : isDark
+                        ? 'bg-transparent text-slate-300 hover:bg-white/10 hover:text-white'
+                        : 'bg-transparent text-slate-700 hover:bg-slate-900/5 hover:text-slate-900'
+                  }`}
                 >
                   <Icon size={16} />
                 </button>
               ))}
             </div>
 
-            <div className="wb-divider" />
+            <span className={`h-5 w-px shrink-0 ${isDark ? 'bg-white/15' : 'bg-slate-900/10'}`} />
 
-            <div className="wb-color-group">
+            <div className="inline-flex shrink-0 items-center gap-1.5">
               {PRESET_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
-                  className={`wb-color-dot ${strokeColor === c ? 'active' : ''}`}
-                  style={{ backgroundColor: c }}
-                  onClick={() => {
-                    setStrokeColor(c);
-                    if (activeTool === 'eraser') setActiveTool('pen');
-                  }}
+                  onClick={() => { setStrokeColor(c); if (activeTool === 'eraser') setActiveTool('pen'); }}
                   title={`Color ${c}`}
                   aria-label={`Color ${c}`}
+                  style={{ backgroundColor: c }}
+                  className={`h-5 w-5 cursor-pointer rounded-full border-2 p-0 transition-transform ${
+                    strokeColor === c
+                      ? 'scale-125 border-primary'
+                      : isDark ? 'border-white/25' : 'border-slate-900/20'
+                  }`}
                 />
               ))}
               <input
                 type="color"
-                className="wb-color-picker"
                 value={strokeColor}
-                onChange={(e) => {
-                  setStrokeColor(e.target.value);
-                  if (activeTool === 'eraser') setActiveTool('pen');
-                }}
+                onChange={(e) => { setStrokeColor(e.target.value); if (activeTool === 'eraser') setActiveTool('pen'); }}
                 title="Custom color"
                 aria-label="Custom color"
+                className="h-6 w-6 cursor-pointer overflow-hidden rounded-full border-none bg-transparent p-0"
               />
             </div>
 
-            <div className="wb-divider" />
+            <span className={`h-5 w-px shrink-0 ${isDark ? 'bg-white/15' : 'bg-slate-900/10'}`} />
 
             <input
               type="range"
-              className="wb-size-slider"
               min={1}
               max={18}
               value={brushSize}
               onChange={(e) => setBrushSize(Number(e.target.value))}
               title={`Stroke width: ${brushSize}px`}
               aria-label="Stroke width"
+              className="w-16 shrink-0 cursor-pointer accent-primary"
             />
 
-            <div className="wb-divider" />
+            <span className={`h-5 w-px shrink-0 ${isDark ? 'bg-white/15' : 'bg-slate-900/10'}`} />
 
-            <div className="wb-tool-group">
-              <button type="button" className="wb-tool-btn" onClick={handleUndo} disabled={!canUndo} title="Undo" aria-label="Undo">
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={!canUndo}
+                title="Undo"
+                aria-label="Undo"
+                className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                  isDark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-700 hover:bg-slate-900/5'
+                }`}
+              >
                 <Undo2 size={16} />
               </button>
-              <button type="button" className="wb-tool-btn" onClick={handleRedo} disabled={!canRedo} title="Redo" aria-label="Redo">
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={!canRedo}
+                title="Redo"
+                aria-label="Redo"
+                className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                  isDark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-700 hover:bg-slate-900/5'
+                }`}
+              >
                 <Redo2 size={16} />
               </button>
-              <button type="button" className="wb-tool-btn wb-danger-btn" onClick={handleClear} title="Clear board" aria-label="Clear board">
+              <button
+                type="button"
+                onClick={handleClear}
+                title="Clear board"
+                aria-label="Clear board"
+                className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent transition ${
+                  isDark ? 'text-slate-300 hover:bg-rose-500/20 hover:text-rose-400' : 'text-slate-700 hover:bg-rose-500/10 hover:text-rose-600'
+                }`}
+              >
                 <Trash2 size={16} />
               </button>
             </div>
 
-            <div className="wb-divider" />
+            <span className={`h-5 w-px shrink-0 ${isDark ? 'bg-white/15' : 'bg-slate-900/10'}`} />
           </>
         )}
 
-        <button type="button" className="wb-tool-btn" onClick={handleExportPng} title="Export as PNG" aria-label="Export as PNG">
+        <button
+          type="button"
+          onClick={handleExportPng}
+          title="Export as PNG"
+          aria-label="Export as PNG"
+          className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent transition ${
+            isDark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-700 hover:bg-slate-900/5'
+          }`}
+        >
           <Download size={16} />
         </button>
       </div>
