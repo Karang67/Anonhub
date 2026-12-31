@@ -32,7 +32,21 @@ import {
   ChevronDown, ChevronUp, Grid, Eye, EyeOff, FileSpreadsheet,
   Columns, Rows, ListOrdered, Palette, Type
 } from 'lucide-react';
-import './SpreadsheetEditor.css';
+
+const S_TOOL_BTN = 'inline-flex cursor-pointer items-center justify-center rounded border border-transparent bg-transparent px-[7px] py-1 text-[0.8rem] text-foreground transition-all hover:border-foreground/15 hover:bg-foreground/10';
+const S_TOOL_ACTIVE = '!border-primary !bg-primary/20 !text-primary';
+const S_PILL_BTN = 'inline-flex cursor-pointer items-center justify-center gap-[5px] rounded border border-border bg-foreground/5 px-2.5 py-1 text-[0.78rem] font-medium whitespace-nowrap text-foreground transition-all hover:bg-foreground/12';
+const S_DIVIDER = 'mx-1 h-5 w-px shrink-0 bg-border';
+const S_GROUP = 'flex shrink-0 items-center gap-0.5';
+const S_COLOR_LABEL = 'relative inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-transparent text-foreground hover:border-foreground/15 hover:bg-foreground/10';
+const S_MODAL_OVERLAY = 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]';
+const S_MODAL_CARD = 'flex w-[95vw] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.5)] md:w-[380px]';
+const S_MODAL_HEADER = 'flex items-center justify-between border-b border-border px-4 py-3 [&_h3]:m-0 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-1.5 [&_h3]:text-[0.95rem] [&_h3]:text-foreground [&_button]:cursor-pointer [&_button]:border-none [&_button]:bg-transparent [&_button]:text-muted';
+const S_MODAL_BODY = 'flex flex-col gap-3 overflow-y-auto p-4';
+const S_MODAL_FOOTER = 'flex items-center justify-end gap-2 border-t border-border bg-black/10 px-4 py-2.5';
+const S_INPUT_ROW = 'flex flex-col gap-1 [&_label]:text-[0.78rem] [&_label]:font-medium [&_label]:text-muted [&_input]:rounded [&_input]:border [&_input]:border-border [&_input]:bg-canvas [&_input]:px-2.5 [&_input]:py-1.5 [&_input]:text-base [&_input]:text-foreground md:[&_input]:text-[0.85rem] [&_select]:rounded [&_select]:border [&_select]:border-border [&_select]:bg-canvas [&_select]:px-2.5 [&_select]:py-1.5 [&_select]:text-base [&_select]:text-foreground md:[&_select]:text-[0.85rem]';
+const S_BTN_SEC = 'cursor-pointer rounded border border-border bg-transparent px-3 py-1.5 text-[0.82rem] text-foreground hover:bg-foreground/8';
+const S_BTN_PRI = 'cursor-pointer rounded border-none bg-primary px-3.5 py-1.5 text-[0.82rem] font-semibold text-white hover:brightness-110 disabled:opacity-60';
 
 // ─── Default Workbook Factory & Normalizer ───────────────────────────────────
 
@@ -1069,41 +1083,53 @@ Respond with:
 
   // ─── RENDER ─────────────────────────────────────────────────────────────────
   return (
-    <div className="trinetra-spreadsheet-container">
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-lg bg-surface font-sans text-foreground select-none">
       {/* ─── Ribbon Bar & Command Tabs ──────────────────────────────────────── */}
-      <div className="spreadsheet-ribbon">
-        <div className="ribbon-tabs-header">
-          <div className="ribbon-brand-tag">
-            <FileSpreadsheet size={16} className="brand-icon" />
+      <div className="flex shrink-0 flex-col border-b border-border bg-canvas">
+        <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b border-border/80 bg-black/15 px-1.5 pt-1 pb-0 [scrollbar-width:none] md:gap-1 md:px-3 md:pt-1.5">
+          <div className="mr-3 hidden items-center gap-1.5 text-[0.85rem] font-bold text-primary md:flex">
+            <FileSpreadsheet size={16} className="text-emerald-500" />
             <span>Excel Studio</span>
           </div>
-          {['File', 'Home', 'Insert', 'Data', 'View', 'Formulas', '✨ AI'].map(tab => (
-            <button
-              key={tab}
-              className={`ribbon-tab-btn ${activeTab === tab ? 'active' : ''} ${tab === '✨ AI' ? 'ai-tab' : ''}`}
-              onClick={() => {
-                if (activeTab === tab && isRibbonCollapsed) {
-                  setIsRibbonCollapsed(false);
-                } else if (activeTab === tab && !isRibbonCollapsed) {
-                  // Keep active
-                } else {
-                  setActiveRibbonTab(tab);
-                  setIsRibbonCollapsed(false);
-                }
-              }}
-              onDoubleClick={() => setIsRibbonCollapsed(c => !c)}
-            >
-              {tab === '✨ AI' && <Sparkles size={14} style={{ marginRight: '4px' }} />}
-              {tab}
-            </button>
-          ))}
-          <div className="ribbon-save-status">
-            <span className={`status-dot ${syncStatus}`} />
-            {syncStatus === 'saving' ? 'Saving...' : 'Saved ✓'}
+          {['File', 'Home', 'Insert', 'Data', 'View', 'Formulas', '✨ AI'].map(tab => {
+            const isActive = activeTab === tab;
+            const isAi = tab === '✨ AI';
+            return (
+              <button
+                key={tab}
+                className={`inline-flex shrink-0 cursor-pointer items-center rounded-t border-0 border-b-2 px-2 py-[5px] text-[0.75rem] font-medium whitespace-nowrap transition-all md:px-3 md:py-1.5 md:text-[0.82rem] ${
+                  isActive
+                    ? isAi
+                      ? 'border-b-purple-500 bg-surface font-semibold text-purple-400'
+                      : 'border-b-primary bg-surface font-semibold text-primary'
+                    : isAi
+                      ? 'border-b-transparent bg-transparent text-purple-500 hover:bg-foreground/5'
+                      : 'border-b-transparent bg-transparent text-muted hover:bg-foreground/5 hover:text-foreground'
+                }`}
+                onClick={() => {
+                  if (activeTab === tab && isRibbonCollapsed) {
+                    setIsRibbonCollapsed(false);
+                  } else if (activeTab === tab && !isRibbonCollapsed) {
+                    // Keep active
+                  } else {
+                    setActiveRibbonTab(tab);
+                    setIsRibbonCollapsed(false);
+                  }
+                }}
+                onDoubleClick={() => setIsRibbonCollapsed(c => !c)}
+              >
+                {isAi && <Sparkles size={14} className="mr-1" />}
+                {tab}
+              </button>
+            );
+          })}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 pr-2 text-[0.75rem] text-muted">
+            <span className={`h-[7px] w-[7px] rounded-full ${syncStatus === 'saving' ? 'animate-pulse bg-amber-500' : 'bg-emerald-500'}`} />
+            <span className="hidden sm:inline">{syncStatus === 'saving' ? 'Saving...' : 'Saved ✓'}</span>
           </div>
 
           <button
-            className="ribbon-collapse-toggle-btn"
+            className="ml-1 inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded border-none bg-transparent text-muted transition-all hover:bg-foreground/10 hover:text-foreground"
             onClick={() => setIsRibbonCollapsed(c => !c)}
             title={isRibbonCollapsed ? "Expand Ribbon Bar (Double-click Tab)" : "Collapse Ribbon Bar (Double-click Tab)"}
             aria-label="Toggle Ribbon Visibility"
@@ -1114,71 +1140,71 @@ Respond with:
 
         {/* ─── Ribbon Toolbars by Active Tab ─────────────────────────────────── */}
         {!isRibbonCollapsed && (
-          <div className="ribbon-toolbar-body">
+          <div className="flex min-h-[40px] flex-nowrap items-center overflow-x-auto px-1.5 py-1 [scrollbar-width:none] md:px-3 md:py-1.5">
           {/* HOME TAB */}
           {activeTab === 'Home' && (
-            <div className="toolbar-section-group">
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
               {/* History & Clipboard */}
-              <div className="toolbar-group">
-                <button className="tool-btn" onClick={() => historyIndex > 0 && setWorkbook(history[historyIndex - 1])} title="Undo (Ctrl+Z)"><Undo size={14} /></button>
-                <button className="tool-btn" onClick={() => historyIndex < history.length - 1 && setWorkbook(history[historyIndex + 1])} title="Redo (Ctrl+Y)"><Redo size={14} /></button>
+              <div className={S_GROUP}>
+                <button className={S_TOOL_BTN} onClick={() => historyIndex > 0 && setWorkbook(history[historyIndex - 1])} title="Undo (Ctrl+Z)"><Undo size={14} /></button>
+                <button className={S_TOOL_BTN} onClick={() => historyIndex < history.length - 1 && setWorkbook(history[historyIndex + 1])} title="Redo (Ctrl+Y)"><Redo size={14} /></button>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={S_DIVIDER} />
 
               {/* Typography */}
-              <div className="toolbar-group">
-                <button className={`tool-btn ${activeSheet.data[selectedCell]?.format?.bold ? 'active' : ''}`} onClick={() => applyCellFormat({ bold: !activeSheet.data[selectedCell]?.format?.bold })} title="Bold (Ctrl+B)"><Bold size={14} /></button>
-                <button className={`tool-btn ${activeSheet.data[selectedCell]?.format?.italic ? 'active' : ''}`} onClick={() => applyCellFormat({ italic: !activeSheet.data[selectedCell]?.format?.italic })} title="Italic (Ctrl+I)"><Italic size={14} /></button>
-                <button className={`tool-btn ${activeSheet.data[selectedCell]?.format?.underline ? 'active' : ''}`} onClick={() => applyCellFormat({ underline: !activeSheet.data[selectedCell]?.format?.underline })} title="Underline (Ctrl+U)"><Underline size={14} /></button>
-                <button className={`tool-btn ${activeSheet.data[selectedCell]?.format?.strike ? 'active' : ''}`} onClick={() => applyCellFormat({ strike: !activeSheet.data[selectedCell]?.format?.strike })} title="Strikethrough"><Strikethrough size={14} /></button>
+              <div className={S_GROUP}>
+                <button className={`${S_TOOL_BTN} ${activeSheet.data[selectedCell]?.format?.bold ? S_TOOL_ACTIVE : ''}`} onClick={() => applyCellFormat({ bold: !activeSheet.data[selectedCell]?.format?.bold })} title="Bold (Ctrl+B)"><Bold size={14} /></button>
+                <button className={`${S_TOOL_BTN} ${activeSheet.data[selectedCell]?.format?.italic ? S_TOOL_ACTIVE : ''}`} onClick={() => applyCellFormat({ italic: !activeSheet.data[selectedCell]?.format?.italic })} title="Italic (Ctrl+I)"><Italic size={14} /></button>
+                <button className={`${S_TOOL_BTN} ${activeSheet.data[selectedCell]?.format?.underline ? S_TOOL_ACTIVE : ''}`} onClick={() => applyCellFormat({ underline: !activeSheet.data[selectedCell]?.format?.underline })} title="Underline (Ctrl+U)"><Underline size={14} /></button>
+                <button className={`${S_TOOL_BTN} ${activeSheet.data[selectedCell]?.format?.strike ? S_TOOL_ACTIVE : ''}`} onClick={() => applyCellFormat({ strike: !activeSheet.data[selectedCell]?.format?.strike })} title="Strikethrough"><Strikethrough size={14} /></button>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={S_DIVIDER} />
 
               {/* Colors */}
-              <div className="toolbar-group">
-                <label className="color-picker-label" title="Text Color">
+              <div className={S_GROUP}>
+                <label className={S_COLOR_LABEL} title="Text Color">
                   <Type size={14} />
-                  <input type="color" onChange={e => applyCellFormat({ color: e.target.value })} className="hidden-color-input" />
+                  <input type="color" onChange={e => applyCellFormat({ color: e.target.value })} className="absolute h-full w-full cursor-pointer opacity-0" />
                 </label>
-                <label className="color-picker-label" title="Cell Fill Color">
+                <label className={S_COLOR_LABEL} title="Cell Fill Color">
                   <Palette size={14} />
-                  <input type="color" onChange={e => applyCellFormat({ bg: e.target.value })} className="hidden-color-input" />
+                  <input type="color" onChange={e => applyCellFormat({ bg: e.target.value })} className="absolute h-full w-full cursor-pointer opacity-0" />
                 </label>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={S_DIVIDER} />
 
               {/* Alignment */}
-              <div className="toolbar-group">
-                <button className="tool-btn" onClick={() => applyCellFormat({ align: 'left' })} title="Align Left"><AlignLeft size={14} /></button>
-                <button className="tool-btn" onClick={() => applyCellFormat({ align: 'center' })} title="Align Center"><AlignCenter size={14} /></button>
-                <button className="tool-btn" onClick={() => applyCellFormat({ align: 'right' })} title="Align Right"><AlignRight size={14} /></button>
-                <button className="tool-btn" onClick={() => applyCellFormat({ wrap: !activeSheet.data[selectedCell]?.format?.wrap })} title="Wrap Text"><AlignJustify size={14} /></button>
+              <div className={S_GROUP}>
+                <button className={S_TOOL_BTN} onClick={() => applyCellFormat({ align: 'left' })} title="Align Left"><AlignLeft size={14} /></button>
+                <button className={S_TOOL_BTN} onClick={() => applyCellFormat({ align: 'center' })} title="Align Center"><AlignCenter size={14} /></button>
+                <button className={S_TOOL_BTN} onClick={() => applyCellFormat({ align: 'right' })} title="Align Right"><AlignRight size={14} /></button>
+                <button className={S_TOOL_BTN} onClick={() => applyCellFormat({ wrap: !activeSheet.data[selectedCell]?.format?.wrap })} title="Wrap Text"><AlignJustify size={14} /></button>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={S_DIVIDER} />
 
               {/* Number Format */}
-              <div className="toolbar-group">
-                <button className="tool-btn text-label-btn" onClick={() => applyCellFormat({ numFormat: 'currency' })} title="Format as Currency">$</button>
-                <button className="tool-btn text-label-btn" onClick={() => applyCellFormat({ numFormat: 'percent' })} title="Format as Percentage">%</button>
-                <button className="tool-btn text-label-btn" onClick={() => applyCellFormat({ numFormat: 'plain' })} title="Clear Number Format">123</button>
+              <div className={S_GROUP}>
+                <button className={`${S_TOOL_BTN} min-w-[26px] font-bold`} onClick={() => applyCellFormat({ numFormat: 'currency' })} title="Format as Currency">$</button>
+                <button className={`${S_TOOL_BTN} min-w-[26px] font-bold`} onClick={() => applyCellFormat({ numFormat: 'percent' })} title="Format as Percentage">%</button>
+                <button className={`${S_TOOL_BTN} min-w-[26px] font-bold`} onClick={() => applyCellFormat({ numFormat: 'plain' })} title="Clear Number Format">123</button>
               </div>
             </div>
           )}
 
           {/* FILE TAB */}
           {activeTab === 'File' && (
-            <div className="toolbar-section-group">
-              <label className="tool-btn action-pill-btn">
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <label className={S_PILL_BTN}>
                 <Upload size={14} /> Import (.xlsx / .csv)
-                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportFile} style={{ display: 'none' }} />
+                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportFile} className="hidden" />
               </label>
-              <button className="tool-btn action-pill-btn" onClick={handleExportXLSX}><Download size={14} /> Export Excel (.xlsx)</button>
-              <button className="tool-btn action-pill-btn" onClick={handleExportCSV}><Download size={14} /> Export CSV</button>
-              <button className="tool-btn action-pill-btn danger" onClick={() => {
+              <button className={S_PILL_BTN} onClick={handleExportXLSX}><Download size={14} /> Export Excel (.xlsx)</button>
+              <button className={S_PILL_BTN} onClick={handleExportCSV}><Download size={14} /> Export CSV</button>
+              <button className={`${S_PILL_BTN} border-red-500/30 text-red-500 hover:bg-red-500/15`} onClick={() => {
                 if (window.confirm('Clear all data from current sheet?')) {
                   const newWb = JSON.parse(JSON.stringify(workbook));
                   newWb.sheets.find(s => s.id === newWb.activeSheetId).data = {};
@@ -1190,62 +1216,65 @@ Respond with:
 
           {/* INSERT TAB */}
           {activeTab === 'Insert' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn" onClick={() => handleInsertRow()}><Rows size={14} /> Insert Row</button>
-              <button className="tool-btn action-pill-btn" onClick={() => handleDeleteRow()}><Minus size={14} /> Delete Row</button>
-              <button className="tool-btn action-pill-btn" onClick={() => handleInsertColumn()}><Columns size={14} /> Insert Column</button>
-              <button className="tool-btn action-pill-btn" onClick={() => handleDeleteColumn()}><Minus size={14} /> Delete Column</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setShowChartModal(true)}><BarChart2 size={14} /> Insert Chart</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setActiveCommentCell(selectedCell)}><MessageSquare size={14} /> Add Comment</button>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button className={S_PILL_BTN} onClick={() => handleInsertRow()}><Rows size={14} /> Insert Row</button>
+              <button className={S_PILL_BTN} onClick={() => handleDeleteRow()}><Minus size={14} /> Delete Row</button>
+              <button className={S_PILL_BTN} onClick={() => handleInsertColumn()}><Columns size={14} /> Insert Column</button>
+              <button className={S_PILL_BTN} onClick={() => handleDeleteColumn()}><Minus size={14} /> Delete Column</button>
+              <button className={S_PILL_BTN} onClick={() => setShowChartModal(true)}><BarChart2 size={14} /> Insert Chart</button>
+              <button className={S_PILL_BTN} onClick={() => setActiveCommentCell(selectedCell)}><MessageSquare size={14} /> Add Comment</button>
             </div>
           )}
 
           {/* DATA TAB */}
           {activeTab === 'Data' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn" onClick={() => handleSort(true)}><ListOrdered size={14} /> Sort A → Z</button>
-              <button className="tool-btn action-pill-btn" onClick={() => handleSort(false)}><ListOrdered size={14} /> Sort Z → A</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setShowValidationModal(true)}><Check size={14} /> Data Validation</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setShowConditionalModal(true)}><Palette size={14} /> Conditional Format</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setShowFindReplace(true)}><Search size={14} /> Find & Replace</button>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button className={S_PILL_BTN} onClick={() => handleSort(true)}><ListOrdered size={14} /> Sort A → Z</button>
+              <button className={S_PILL_BTN} onClick={() => handleSort(false)}><ListOrdered size={14} /> Sort Z → A</button>
+              <button className={S_PILL_BTN} onClick={() => setShowValidationModal(true)}><Check size={14} /> Data Validation</button>
+              <button className={S_PILL_BTN} onClick={() => setShowConditionalModal(true)}><Palette size={14} /> Conditional Format</button>
+              <button className={S_PILL_BTN} onClick={() => setShowFindReplace(true)}><Search size={14} /> Find & Replace</button>
             </div>
           )}
 
           {/* VIEW TAB */}
           {activeTab === 'View' && (
-            <div className="toolbar-section-group">
-              <button className={`tool-btn action-pill-btn ${showGridlines ? 'active' : ''}`} onClick={() => setShowGridlines(g => !g)}><Grid size={14} /> Gridlines</button>
-              <button className={`tool-btn action-pill-btn ${showHeaders ? 'active' : ''}`} onClick={() => setShowHeaders(h => !h)}><Eye size={14} /> Headers</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setZoomLevel(z => Math.max(50, z - 10))}>Zoom -</button>
-              <span className="zoom-text">{zoomLevel}%</span>
-              <button className="tool-btn action-pill-btn" onClick={() => setZoomLevel(z => Math.min(150, z + 10))}>Zoom +</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setZoomLevel(100)}>Reset (100%)</button>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button className={`${S_PILL_BTN} ${showGridlines ? S_TOOL_ACTIVE : ''}`} onClick={() => setShowGridlines(g => !g)}><Grid size={14} /> Gridlines</button>
+              <button className={`${S_PILL_BTN} ${showHeaders ? S_TOOL_ACTIVE : ''}`} onClick={() => setShowHeaders(h => !h)}><Eye size={14} /> Headers</button>
+              <button className={S_PILL_BTN} onClick={() => setZoomLevel(z => Math.max(50, z - 10))}>Zoom -</button>
+              <span className="min-w-[36px] text-center text-[0.75rem] text-muted">{zoomLevel}%</span>
+              <button className={S_PILL_BTN} onClick={() => setZoomLevel(z => Math.min(150, z + 10))}>Zoom +</button>
+              <button className={S_PILL_BTN} onClick={() => setZoomLevel(100)}>Reset (100%)</button>
             </div>
           )}
 
           {/* FORMULAS TAB */}
           {activeTab === 'Formulas' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn" onClick={() => setShowFormulaCatalog(true)}><HelpCircle size={14} /> Function Library</button>
-              <button className="tool-btn action-pill-btn" onClick={() => commitCellEdit(selectedCell, `=SUM(${selectionRange.start}:${selectionRange.end})`)}>∑ AutoSum</button>
-              <button className="tool-btn action-pill-btn" onClick={() => commitCellEdit(selectedCell, `=AVERAGE(${selectionRange.start}:${selectionRange.end})`)}>Average</button>
-              <button className="tool-btn action-pill-btn" onClick={() => commitCellEdit(selectedCell, `=COUNT(${selectionRange.start}:${selectionRange.end})`)}>Count</button>
-              <button className="tool-btn action-pill-btn" onClick={() => commitCellEdit(selectedCell, `=MAX(${selectionRange.start}:${selectionRange.end})`)}>Max</button>
-              <button className="tool-btn action-pill-btn" onClick={() => commitCellEdit(selectedCell, `=MIN(${selectionRange.start}:${selectionRange.end})`)}>Min</button>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button className={S_PILL_BTN} onClick={() => setShowFormulaCatalog(true)}><HelpCircle size={14} /> Function Library</button>
+              <button className={S_PILL_BTN} onClick={() => commitCellEdit(selectedCell, `=SUM(${selectionRange.start}:${selectionRange.end})`)}>∑ AutoSum</button>
+              <button className={S_PILL_BTN} onClick={() => commitCellEdit(selectedCell, `=AVERAGE(${selectionRange.start}:${selectionRange.end})`)}>Average</button>
+              <button className={S_PILL_BTN} onClick={() => commitCellEdit(selectedCell, `=COUNT(${selectionRange.start}:${selectionRange.end})`)}>Count</button>
+              <button className={S_PILL_BTN} onClick={() => commitCellEdit(selectedCell, `=MAX(${selectionRange.start}:${selectionRange.end})`)}>Max</button>
+              <button className={S_PILL_BTN} onClick={() => commitCellEdit(selectedCell, `=MIN(${selectionRange.start}:${selectionRange.end})`)}>Min</button>
             </div>
           )}
 
           {/* AI TAB */}
           {activeTab === '✨ AI' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn ai-btn" onClick={() => setShowAiModal(true)}>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button
+                className={`${S_PILL_BTN} border-purple-500/40 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(59,130,246,0.2))] text-purple-400`}
+                onClick={() => setShowAiModal(true)}
+              >
                 <Sparkles size={14} /> ✨ Ask Trinetra AI Copilot
               </button>
-              <button className="tool-btn action-pill-btn" onClick={() => {
+              <button className={S_PILL_BTN} onClick={() => {
                 setAiPrompt('Clean this data, trim extra spaces, and standardize casing.');
                 setShowAiModal(true);
               }}>Clean Data</button>
-              <button className="tool-btn action-pill-btn" onClick={() => {
+              <button className={S_PILL_BTN} onClick={() => {
                 setAiPrompt('Analyze selected data and generate key statistical insights.');
                 setShowAiModal(true);
               }}>Analyze Trends</button>
@@ -1256,10 +1285,10 @@ Respond with:
       </div>
 
       {/* ─── Formula Bar ────────────────────────────────────────────────────── */}
-      <div className="spreadsheet-formula-bar">
+      <div className="flex shrink-0 items-center gap-1 border-b border-border bg-surface px-1 py-[3px] sm:gap-1.5 sm:px-2.5 sm:py-1">
         <input
           type="text"
-          className="name-box-input"
+          className="w-[36px] rounded-[3px] border border-border bg-canvas px-1 py-0.5 text-center font-mono text-[0.72rem] font-semibold text-foreground outline-none focus:border-primary sm:w-[44px] sm:px-1.5 sm:py-[3px] sm:text-[0.75rem] md:w-[65px] md:text-[0.82rem]"
           value={nameBoxInput}
           onChange={e => setNameBoxInput(e.target.value.toUpperCase())}
           onKeyDown={e => {
@@ -1274,16 +1303,33 @@ Respond with:
           title="Name Box / Cell Address"
         />
 
-        <div className="formula-actions-group">
-          <button className="formula-icon-btn" onClick={() => setFormulaBarValue(activeSheet.data[selectedCell]?.raw || '')} title="Cancel (Esc)"><X size={12} /></button>
-          <button className="formula-icon-btn confirm" onClick={() => commitCellEdit(selectedCell, formulaBarValue)} title="Enter (✔)"><Check size={12} /></button>
-          <span className="formula-fx-label" onClick={() => setShowFormulaCatalog(true)}>fx</span>
+        <div className="flex items-center gap-[3px]">
+          <button
+            className="flex cursor-pointer items-center rounded-[3px] border-none bg-transparent p-[3px] text-muted hover:bg-foreground/10 hover:text-foreground"
+            onClick={() => setFormulaBarValue(activeSheet.data[selectedCell]?.raw || '')}
+            title="Cancel (Esc)"
+          >
+            <X size={12} />
+          </button>
+          <button
+            className="flex cursor-pointer items-center rounded-[3px] border-none bg-transparent p-[3px] text-muted hover:bg-foreground/10 hover:text-emerald-500"
+            onClick={() => commitCellEdit(selectedCell, formulaBarValue)}
+            title="Enter (✔)"
+          >
+            <Check size={12} />
+          </button>
+          <span
+            className="cursor-pointer px-1 text-[0.9rem] font-bold text-muted italic select-none hover:text-primary"
+            onClick={() => setShowFormulaCatalog(true)}
+          >
+            fx
+          </span>
         </div>
 
         <input
           ref={formulaInputRef}
           type="text"
-          className="formula-editor-input"
+          className="min-w-0 flex-1 rounded-[3px] border border-border bg-canvas px-2 py-1 text-base text-foreground outline-none focus:border-primary md:text-[0.84rem]"
           placeholder="Enter text, number, or formula (e.g. =SUM(A1:B10) or =IF(C2>100, 'High', 'Low'))"
           value={formulaBarValue}
           onChange={e => {
@@ -1307,12 +1353,12 @@ Respond with:
       </div>
 
       {/* ─── Virtualized Grid & Viewport ────────────────────────────────────── */}
-      <div className="spreadsheet-grid-viewport" ref={gridContainerRef} style={{ zoom: `${zoomLevel}%` }}>
-        <table className={`spreadsheet-grid-table ${showGridlines ? 'show-gridlines' : ''}`}>
+      <div className="relative max-w-full flex-1 touch-pan-x touch-pan-y overflow-auto bg-surface" ref={gridContainerRef} style={{ zoom: `${zoomLevel}%` }}>
+        <table className={`table-fixed border-collapse bg-surface text-[0.82rem] ${showGridlines ? '[&_td]:border [&_td]:border-border/80 [&_th]:border [&_th]:border-border/80' : '[&_td]:border [&_td]:border-transparent [&_th]:border [&_th]:border-transparent'}`}>
           {showHeaders && (
             <thead>
               <tr>
-                <th className="grid-corner-header" />
+                <th className="sticky top-0 left-0 z-[11] w-[40px] min-w-[40px] !border-r-2 !border-b-2 !border-border bg-canvas p-0" />
                 {Array.from({ length: activeSheet.colCount }).map((_, cIdx) => {
                   const colL = colIndexToLetter(cIdx);
                   const isColSelected = selectionRange.start.startsWith(colL) && selectionRange.end.startsWith(colL);
@@ -1321,7 +1367,9 @@ Respond with:
                   return (
                     <th
                       key={cIdx}
-                      className={`grid-col-header ${isColSelected ? 'selected-header' : ''}`}
+                      className={`sticky top-0 z-10 cursor-pointer !border-b-2 !border-border py-1 text-center font-semibold ${
+                        isColSelected ? 'bg-primary/25 text-primary' : 'bg-canvas text-muted'
+                      }`}
                       style={{ width: `${width}px`, minWidth: `${width}px` }}
                       onClick={() => {
                         setSelectionRange({ start: `${colL}1`, end: `${colL}${activeSheet.rowCount}` });
@@ -1330,7 +1378,7 @@ Respond with:
                     >
                       <span>{colL}</span>
                       <div
-                        className="col-resize-handle"
+                        className="absolute top-0 right-0 bottom-0 w-1 cursor-col-resize hover:bg-primary"
                         onMouseDown={(e) => {
                           e.stopPropagation();
                           setResizingCol({ colL, startX: e.clientX, startWidth: width });
@@ -1352,7 +1400,7 @@ Respond with:
                 <tr key={rIdx} style={{ height: `${height}px` }}>
                   {showHeaders && (
                     <td
-                      className="grid-row-header"
+                      className="sticky left-0 z-[9] w-[40px] min-w-[40px] cursor-pointer !border-r-2 !border-border bg-canvas text-center font-semibold text-muted"
                       onClick={() => {
                         setSelectionRange({ start: `A${rowNum}`, end: `${colIndexToLetter(activeSheet.colCount - 1)}${rowNum}` });
                         setSelectedCell(`A${rowNum}`);
@@ -1360,7 +1408,7 @@ Respond with:
                     >
                       <span>{rowNum}</span>
                       <div
-                        className="row-resize-handle"
+                        className="absolute right-0 bottom-0 left-0 h-1 cursor-row-resize hover:bg-primary"
                         onMouseDown={(e) => {
                           e.stopPropagation();
                           setResizingRow({ rowNum, startY: e.clientY, startHeight: height });
@@ -1393,7 +1441,13 @@ Respond with:
                     return (
                       <td
                         key={cIdx}
-                        className={`grid-cell ${isInRange ? 'in-range' : ''} ${isSelected ? 'selected' : ''}`}
+                        className={`relative h-[26px] overflow-hidden px-1 align-middle text-ellipsis text-foreground ${
+                          isSelected
+                            ? 'z-[5] !bg-primary/18 outline-2 -outline-offset-2 outline-primary'
+                            : isInRange
+                              ? '!bg-primary/12'
+                              : 'bg-surface'
+                        }`}
                         style={{
                           backgroundColor: format.bg || undefined,
                           color: format.color || undefined,
@@ -1415,7 +1469,7 @@ Respond with:
                           <input
                             ref={inlineEditorRef}
                             type="text"
-                            className="cell-inline-editor"
+                            className="absolute inset-0 z-[8] h-full w-full border-none bg-surface px-1 font-sans text-[0.82rem] text-foreground outline-2 outline-primary"
                             value={tempEditValue}
                             onChange={e => {
                               setTempEditValue(e.target.value);
@@ -1432,23 +1486,23 @@ Respond with:
                             autoFocus
                           />
                         ) : (
-                          <span className="cell-content-text">{evaluatedVal}</span>
+                          <span className="pointer-events-none block overflow-hidden leading-[26px] text-ellipsis">{evaluatedVal}</span>
                         )}
 
                         {/* Peer presence indicator */}
                         {peerOnCell && !isSelected && (
-                          <div className="peer-cell-badge" style={{ borderColor: peerOnCell.color || '#3b82f6' }}>
-                            <span className="peer-name-tag">{peerOnCell.username}</span>
+                          <div className="pointer-events-none absolute inset-0 z-[6] border-2 border-blue-500" style={{ borderColor: peerOnCell.color || '#3b82f6' }}>
+                            <span className="absolute -top-3.5 -left-0.5 rounded-[2px] bg-blue-500 px-1 text-[0.65rem] font-bold whitespace-nowrap text-white">{peerOnCell.username}</span>
                           </div>
                         )}
 
                         {/* Comment Triangle Indicator */}
-                        {hasComment && <div className="cell-comment-triangle" title="Has comment" />}
+                        {hasComment && <div className="pointer-events-none absolute top-0 right-0 h-0 w-0 border-t-[6px] border-l-[6px] border-t-red-500 border-l-transparent" title="Has comment" />}
 
                         {/* Autofill Corner Handle on Active Cell */}
                         {isSelected && userRole !== 'Viewer' && (
                           <div
-                            className="autofill-drag-handle"
+                            className="absolute -right-[3px] -bottom-[3px] z-[7] h-1.5 w-1.5 cursor-crosshair border border-white bg-primary"
                             onMouseDown={(e) => {
                               e.stopPropagation();
                               setIsAutofilling(true);
@@ -1468,14 +1522,14 @@ Respond with:
         {workbook.charts && workbook.charts.filter(ch => ch.sheetId === activeSheet.id).map(chart => (
           <div
             key={chart.id}
-            className="floating-chart-card"
+            className="absolute z-20 flex flex-col rounded-md border border-border bg-surface p-2 shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
             style={{ top: `${chart.y}px`, left: `${chart.x}px`, width: `${chart.width}px`, height: `${chart.height}px` }}
           >
-            <div className="chart-header">
-              <h4>{chart.title}</h4>
-              <button onClick={() => handleDeleteChart(chart.id)} className="chart-close-btn"><X size={12} /></button>
+            <div className="flex items-center justify-between border-b border-border pb-1.5">
+              <h4 className="m-0 text-[0.85rem] text-foreground">{chart.title}</h4>
+              <button onClick={() => handleDeleteChart(chart.id)} className="cursor-pointer border-none bg-transparent text-muted hover:text-red-500"><X size={12} /></button>
             </div>
-            <div className="chart-visual-body">
+            <div className="flex flex-1 items-center justify-center pt-2">
               <SimpleSvgChart chart={chart} workbook={workbook} />
             </div>
           </div>
@@ -1483,16 +1537,25 @@ Respond with:
       </div>
 
       {/* ─── Worksheet Tabs Bar ─────────────────────────────────────────────── */}
-      <div className="spreadsheet-bottom-bar">
-        <button className="add-sheet-btn" onClick={handleAddSheet} title="Add New Sheet" disabled={userRole === 'Viewer'}>
+      <div className="flex shrink-0 items-center gap-2 border-t border-border bg-canvas px-2 py-1">
+        <button
+          className="flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-transparent text-foreground transition-all hover:border-primary hover:bg-foreground/10 hover:text-primary disabled:opacity-50"
+          onClick={handleAddSheet}
+          title="Add New Sheet"
+          disabled={userRole === 'Viewer'}
+        >
           <Plus size={14} />
         </button>
 
-        <div className="sheet-tabs-scroll-list">
+        <div className="flex flex-1 items-center gap-1 overflow-x-auto">
           {workbook.sheets.map(sh => (
             <div
               key={sh.id}
-              className={`sheet-tab-item ${sh.id === workbook.activeSheetId ? 'active' : ''}`}
+              className={`flex cursor-pointer items-center gap-1.5 rounded border px-1.5 py-[3px] text-[0.72rem] whitespace-nowrap transition-all sm:px-2.5 sm:py-1 sm:text-[0.78rem] ${
+                sh.id === workbook.activeSheetId
+                  ? 'border-primary bg-surface font-semibold text-primary'
+                  : 'border-border bg-black/20 text-muted hover:bg-foreground/8 hover:text-foreground'
+              }`}
               onClick={() => {
                 setWorkbook(prev => ({ ...prev, activeSheetId: sh.id }));
                 setSelectedCell('A1');
@@ -1502,7 +1565,7 @@ Respond with:
               <span>{sh.name}</span>
               {workbook.sheets.length > 1 && (
                 <button
-                  className="sheet-tab-close"
+                  className="flex cursor-pointer items-center border-none bg-transparent p-0 text-muted hover:text-red-500"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleDeleteSheet(sh.id);
@@ -1518,7 +1581,7 @@ Respond with:
 
         {/* Live Selection Summary */}
         {selectionSummary && (
-          <div className="selection-summary-bar">
+          <div className="hidden items-center gap-3 rounded bg-black/25 px-2 py-[3px] text-[0.74rem] whitespace-nowrap text-muted sm:flex [&_strong]:text-foreground">
             {selectionSummary.sum !== null && <span>SUM: <strong>{selectionSummary.sum}</strong></span>}
             {selectionSummary.avg !== null && <span>AVG: <strong>{selectionSummary.avg}</strong></span>}
             <span>COUNT: <strong>{selectionSummary.count}</strong></span>
@@ -1528,31 +1591,31 @@ Respond with:
 
       {/* ─── ✨ AI Assistant Modal ──────────────────────────────────────────── */}
       {showAiModal && (
-        <div className="spreadsheet-modal-overlay">
-          <div className="spreadsheet-modal-card ai-modal">
-            <div className="modal-header">
+        <div className={S_MODAL_OVERLAY}>
+          <div className={`${S_MODAL_CARD} md:w-[480px]`}>
+            <div className={S_MODAL_HEADER}>
               <h3><Sparkles size={16} /> Trinetra AI Spreadsheet Copilot</h3>
               <button onClick={() => setShowAiModal(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body">
-              <p className="modal-desc">Ask AI to generate formulas, summarize trends, or transform data for range <strong>{selectionRange.start}:{selectionRange.end}</strong>.</p>
+            <div className={S_MODAL_BODY}>
+              <p className="m-0 text-[0.82rem] text-muted">Ask AI to generate formulas, summarize trends, or transform data for range <strong>{selectionRange.start}:{selectionRange.end}</strong>.</p>
               <textarea
-                className="ai-prompt-input"
+                className="w-full resize-y rounded border border-purple-500/30 bg-canvas p-2 font-sans text-base text-foreground outline-none focus:border-purple-500 md:text-[0.85rem]"
                 rows={3}
                 placeholder="e.g. Calculate profit margin from Revenue (Col A) and Expenses (Col B), or create a lookup formula."
                 value={aiPrompt}
                 onChange={e => setAiPrompt(e.target.value)}
               />
 
-              {isAiLoading && <div className="ai-loading-indicator"><RefreshCw size={16} className="spin" /> Generating suggestion...</div>}
+              {isAiLoading && <div className="flex items-center gap-1.5 text-[0.82rem] text-purple-400"><RefreshCw size={16} className="animate-spin" /> Generating suggestion...</div>}
 
               {aiResponse && (
-                <div className="ai-response-box">
-                  <h4>AI Recommendation:</h4>
-                  <pre>{aiResponse}</pre>
+                <div className="flex flex-col gap-2 rounded-md border border-purple-500/25 bg-purple-500/10 p-2.5">
+                  <h4 className="m-0 text-[0.8rem] text-purple-400">AI Recommendation:</h4>
+                  <pre className="m-0 font-sans text-[0.8rem] whitespace-pre-wrap text-foreground">{aiResponse}</pre>
                   {aiResponse.match(/=[A-Za-z0-9_()+*\-/., "]+/)?.[0] && (
                     <button
-                      className="apply-formula-btn"
+                      className="cursor-pointer self-start rounded border-none bg-purple-500 px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-purple-600"
                       onClick={() => applyAiFormula(aiResponse.match(/=[A-Za-z0-9_()+*\-/., "]+/)?.[0])}
                     >
                       Apply Formula to {selectedCell}
@@ -1561,9 +1624,9 @@ Respond with:
                 </div>
               )}
             </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={() => setShowAiModal(false)}>Close</button>
-              <button className="btn-primary" onClick={handleAskAi} disabled={isAiLoading}>Ask AI</button>
+            <div className={S_MODAL_FOOTER}>
+              <button className={S_BTN_SEC} onClick={() => setShowAiModal(false)}>Close</button>
+              <button className={S_BTN_PRI} onClick={handleAskAi} disabled={isAiLoading}>Ask AI</button>
             </div>
           </div>
         </div>
@@ -1571,29 +1634,29 @@ Respond with:
 
       {/* ─── Find & Replace Dialog ─────────────────────────────────────────── */}
       {showFindReplace && (
-        <div className="spreadsheet-modal-overlay">
-          <div className="spreadsheet-modal-card">
-            <div className="modal-header">
+        <div className={S_MODAL_OVERLAY}>
+          <div className={S_MODAL_CARD}>
+            <div className={S_MODAL_HEADER}>
               <h3><Search size={16} /> Find & Replace</h3>
               <button onClick={() => setShowFindReplace(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body">
-              <div className="input-row">
+            <div className={S_MODAL_BODY}>
+              <div className={S_INPUT_ROW}>
                 <label>Find:</label>
                 <input type="text" value={findText} onChange={e => setFindText(e.target.value)} autoFocus />
               </div>
-              <div className="input-row">
+              <div className={S_INPUT_ROW}>
                 <label>Replace with:</label>
                 <input type="text" value={replaceText} onChange={e => setReplaceText(e.target.value)} />
               </div>
-              <div className="checkbox-row">
+              <div className="flex items-center gap-1.5 text-[0.82rem]">
                 <input type="checkbox" id="matchCase" checked={findMatchCase} onChange={e => setFindMatchCase(e.target.checked)} />
                 <label htmlFor="matchCase">Match Case</label>
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={handleFindNext}>Find Next</button>
-              <button className="btn-primary" onClick={handleReplaceAll}>Replace All</button>
+            <div className={S_MODAL_FOOTER}>
+              <button className={S_BTN_SEC} onClick={handleFindNext}>Find Next</button>
+              <button className={S_BTN_PRI} onClick={handleReplaceAll}>Replace All</button>
             </div>
           </div>
         </div>
@@ -1601,18 +1664,18 @@ Respond with:
 
       {/* ─── Insert Chart Dialog ────────────────────────────────────────────── */}
       {showChartModal && (
-        <div className="spreadsheet-modal-overlay">
-          <div className="spreadsheet-modal-card">
-            <div className="modal-header">
+        <div className={S_MODAL_OVERLAY}>
+          <div className={S_MODAL_CARD}>
+            <div className={S_MODAL_HEADER}>
               <h3><BarChart2 size={16} /> Insert Chart</h3>
               <button onClick={() => setShowChartModal(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body">
-              <div className="input-row">
+            <div className={S_MODAL_BODY}>
+              <div className={S_INPUT_ROW}>
                 <label>Chart Title:</label>
                 <input type="text" value={newChartTitle} onChange={e => setNewChartTitle(e.target.value)} />
               </div>
-              <div className="input-row">
+              <div className={S_INPUT_ROW}>
                 <label>Chart Type:</label>
                 <select value={newChartType} onChange={e => setNewChartType(e.target.value)}>
                   <option value="column">Column Chart</option>
@@ -1621,11 +1684,11 @@ Respond with:
                   <option value="pie">Pie Chart</option>
                 </select>
               </div>
-              <p className="modal-desc">Data Range: <strong>{selectionRange.start}:{selectionRange.end}</strong></p>
+              <p className="m-0 text-[0.82rem] text-muted">Data Range: <strong>{selectionRange.start}:{selectionRange.end}</strong></p>
             </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={() => setShowChartModal(false)}>Cancel</button>
-              <button className="btn-primary" onClick={handleInsertChart}>Insert Chart</button>
+            <div className={S_MODAL_FOOTER}>
+              <button className={S_BTN_SEC} onClick={() => setShowChartModal(false)}>Cancel</button>
+              <button className={S_BTN_PRI} onClick={handleInsertChart}>Insert Chart</button>
             </div>
           </div>
         </div>
@@ -1633,25 +1696,29 @@ Respond with:
 
       {/* ─── Function Catalog Library Dialog ───────────────────────────────── */}
       {showFormulaCatalog && (
-        <div className="spreadsheet-modal-overlay">
-          <div className="spreadsheet-modal-card wide-modal">
-            <div className="modal-header">
+        <div className={S_MODAL_OVERLAY}>
+          <div className={`${S_MODAL_CARD} max-h-[80vh] md:w-[620px]`}>
+            <div className={S_MODAL_HEADER}>
               <h3><HelpCircle size={16} /> Excel Function Catalog</h3>
               <button onClick={() => setShowFormulaCatalog(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body formula-catalog-list">
+            <div className="grid max-h-[55vh] grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2 overflow-y-auto p-4">
               {FORMULA_CATALOG.map(fn => (
-                <div key={fn.name} className="formula-item-card" onClick={() => {
-                  setFormulaBarValue(`=${fn.name}(`);
-                  commitCellEdit(selectedCell, `=${fn.name}(`);
-                  setShowFormulaCatalog(false);
-                }}>
-                  <div className="fn-header">
-                    <strong>{fn.name}</strong>
-                    <span className="fn-category">{fn.category}</span>
+                <div
+                  key={fn.name}
+                  className="cursor-pointer rounded-md border border-border bg-canvas px-2.5 py-2 transition-all hover:border-primary hover:bg-primary/15"
+                  onClick={() => {
+                    setFormulaBarValue(`=${fn.name}(`);
+                    commitCellEdit(selectedCell, `=${fn.name}(`);
+                    setShowFormulaCatalog(false);
+                  }}
+                >
+                  <div className="mb-0.5 flex items-center justify-between">
+                    <strong className="text-[0.85rem] text-primary">{fn.name}</strong>
+                    <span className="rounded-[3px] bg-foreground/8 px-[5px] py-px text-[0.68rem] text-muted">{fn.category}</span>
                   </div>
-                  <code className="fn-syntax">{fn.syntax}</code>
-                  <p className="fn-desc">{fn.desc}</p>
+                  <code className="mb-1 block font-mono text-[0.72rem] text-emerald-500">{fn.syntax}</code>
+                  <p className="m-0 text-[0.74rem] leading-[1.3] text-muted">{fn.desc}</p>
                 </div>
               ))}
             </div>

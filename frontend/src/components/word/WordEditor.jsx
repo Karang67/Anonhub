@@ -25,7 +25,33 @@ import {
   Code, Eye, Columns, Minus, Plus, Calendar, Hash,
   ChevronUp, ChevronDown
 } from 'lucide-react';
-import './WordEditor.css';
+
+const W_TOOL_BTN = 'inline-flex cursor-pointer items-center justify-center rounded border border-transparent bg-transparent px-[7px] py-1 text-[0.8rem] text-foreground transition-all hover:border-foreground/15 hover:bg-foreground/10';
+const W_PILL_BTN = 'inline-flex cursor-pointer items-center justify-center gap-[5px] rounded border border-border bg-foreground/5 px-2.5 py-1 text-[0.78rem] font-medium whitespace-nowrap text-foreground transition-all hover:bg-foreground/12';
+const W_DIVIDER = 'mx-1 h-5 w-px shrink-0 bg-border';
+const W_SELECT = 'cursor-pointer rounded border border-border bg-canvas px-2 py-1 text-[0.8rem] text-foreground outline-none';
+const W_GROUP = 'flex shrink-0 items-center gap-[3px]';
+const W_COLOR_LABEL = 'relative inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-transparent text-foreground hover:border-foreground/15 hover:bg-foreground/10';
+const W_MODAL_OVERLAY = 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]';
+const W_MODAL_CARD = 'flex w-[380px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.5)]';
+const W_MODAL_HEADER = 'flex items-center justify-between border-b border-border px-4 py-3 [&_h3]:m-0 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-1.5 [&_h3]:text-[0.95rem] [&_h3]:text-foreground [&_button]:cursor-pointer [&_button]:border-none [&_button]:bg-transparent [&_button]:text-muted';
+const W_MODAL_BODY = 'flex flex-col gap-3 overflow-y-auto p-4';
+const W_MODAL_FOOTER = 'flex items-center justify-end gap-2 border-t border-border bg-black/10 px-4 py-2.5';
+const W_INPUT_ROW = 'flex flex-col gap-1 [&_label]:text-[0.78rem] [&_label]:font-medium [&_label]:text-muted [&_input]:rounded [&_input]:border [&_input]:border-border [&_input]:bg-canvas [&_input]:px-2.5 [&_input]:py-1.5 [&_input]:text-base [&_input]:text-foreground md:[&_input]:text-[0.85rem]';
+const W_BTN_SEC = 'cursor-pointer rounded border border-border bg-transparent px-3 py-1.5 text-[0.82rem] text-foreground hover:bg-foreground/8';
+const W_BTN_PRI = 'cursor-pointer rounded border-none bg-blue-500 px-3.5 py-1.5 text-[0.82rem] font-semibold text-white hover:bg-blue-600 disabled:opacity-60';
+const W_EDITABLE_CLASS = [
+  'min-h-[500px] flex-1 font-[Calibri,Arial,sans-serif] text-[10pt] leading-[1.5] text-gray-900 outline-none md:min-h-[800px] md:text-[11pt] md:leading-[1.6]',
+  '[&_p]:m-0 [&_p]:mb-[10pt] [&_p]:text-gray-900 [&_span]:text-gray-900 [&_div]:text-gray-900 [&_li]:mb-[3pt] [&_li]:text-gray-900',
+  '[&_h1]:mt-[18pt] [&_h1]:mb-[6pt] [&_h1]:text-[20pt] [&_h1]:font-bold [&_h1]:text-blue-900',
+  '[&_h2]:mt-[14pt] [&_h2]:mb-[4pt] [&_h2]:text-[15pt] [&_h2]:font-semibold [&_h2]:text-blue-700',
+  '[&_h3]:mt-[10pt] [&_h3]:mb-[4pt] [&_h3]:text-[13pt] [&_h3]:font-semibold [&_h3]:text-blue-600',
+  '[&_ul]:m-0 [&_ul]:mb-[10pt] [&_ul]:ml-[24pt] [&_ul]:list-disc [&_ul]:p-0',
+  '[&_ol]:m-0 [&_ol]:mb-[10pt] [&_ol]:ml-[24pt] [&_ol]:list-decimal [&_ol]:p-0',
+  '[&_blockquote]:my-[10pt] [&_blockquote]:border-l-[3px] [&_blockquote]:border-blue-500 [&_blockquote]:bg-slate-50 [&_blockquote]:px-[12pt] [&_blockquote]:py-[4pt] [&_blockquote]:text-gray-600 [&_blockquote]:italic',
+  '[&_table]:my-[12pt] [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-slate-400 [&_th]:bg-slate-100 [&_th]:px-[8pt] [&_th]:py-[6pt] [&_th]:text-left [&_th]:text-[10pt] [&_th]:font-semibold [&_th]:text-gray-900 [&_td]:border [&_td]:border-slate-400 [&_td]:px-[8pt] [&_td]:py-[6pt] [&_td]:text-left [&_td]:text-[10pt] [&_td]:text-gray-900',
+  '[&_img]:my-[8pt] [&_img]:inline-block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-[2px]'
+].join(' ');
 
 // ─── Page Dimensions Constants ────────────────────────────────────────────────
 
@@ -497,41 +523,53 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
 
   // ─── RENDER ─────────────────────────────────────────────────────────────────
   return (
-    <div className="trinetra-word-container">
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-lg bg-surface font-sans text-foreground">
       {/* ─── Ribbon Bar Header ──────────────────────────────────────────────── */}
-      <div className="word-ribbon">
-        <div className="ribbon-tabs-header">
-          <div className="ribbon-brand-tag">
-            <FileText size={16} className="brand-icon" />
+      <div className="flex shrink-0 flex-col border-b border-border bg-canvas select-none print:hidden">
+        <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b border-border/80 bg-black/15 px-1.5 pt-1 pb-0 [scrollbar-width:none] md:gap-1 md:px-3 md:pt-1.5">
+          <div className="mr-3 hidden items-center gap-1.5 text-[0.85rem] font-bold text-blue-500 md:flex">
+            <FileText size={16} className="text-blue-600" />
             <span>Word Studio</span>
           </div>
-          {['File', 'Home', 'Insert', 'Layout', 'References', 'Review', 'View', '✨ AI'].map(tab => (
-            <button
-              key={tab}
-              className={`ribbon-tab-btn ${activeRibbonTab === tab ? 'active' : ''} ${tab === '✨ AI' ? 'ai-tab' : ''}`}
-              onClick={() => {
-                if (activeRibbonTab === tab && isRibbonCollapsed) {
-                  setIsRibbonCollapsed(false);
-                } else if (activeRibbonTab === tab && !isRibbonCollapsed) {
-                  // Keep active
-                } else {
-                  setActiveRibbonTab(tab);
-                  setIsRibbonCollapsed(false);
-                }
-              }}
-              onDoubleClick={() => setIsRibbonCollapsed(c => !c)}
-            >
-              {tab === '✨ AI' && <Sparkles size={14} style={{ marginRight: '4px' }} />}
-              {tab}
-            </button>
-          ))}
-          <div className="ribbon-save-status">
-            <span className={`status-dot ${syncStatus}`} />
-            {syncStatus === 'saving' ? 'Saving...' : 'Saved ✓'}
+          {['File', 'Home', 'Insert', 'Layout', 'References', 'Review', 'View', '✨ AI'].map(tab => {
+            const isActive = activeRibbonTab === tab;
+            const isAi = tab === '✨ AI';
+            return (
+              <button
+                key={tab}
+                className={`inline-flex shrink-0 cursor-pointer items-center rounded-t border-0 border-b-2 px-2 py-[5px] text-[0.75rem] font-medium whitespace-nowrap transition-all md:px-3 md:py-1.5 md:text-[0.82rem] ${
+                  isActive
+                    ? isAi
+                      ? 'border-b-purple-500 bg-surface font-semibold text-purple-400'
+                      : 'border-b-blue-500 bg-surface font-semibold text-blue-500'
+                    : isAi
+                      ? 'border-b-transparent bg-transparent text-purple-500 hover:bg-foreground/5'
+                      : 'border-b-transparent bg-transparent text-muted hover:bg-foreground/5 hover:text-foreground'
+                }`}
+                onClick={() => {
+                  if (activeRibbonTab === tab && isRibbonCollapsed) {
+                    setIsRibbonCollapsed(false);
+                  } else if (activeRibbonTab === tab && !isRibbonCollapsed) {
+                    // Keep active
+                  } else {
+                    setActiveRibbonTab(tab);
+                    setIsRibbonCollapsed(false);
+                  }
+                }}
+                onDoubleClick={() => setIsRibbonCollapsed(c => !c)}
+              >
+                {isAi && <Sparkles size={14} className="mr-1" />}
+                {tab}
+              </button>
+            );
+          })}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 pr-2 text-[0.75rem] text-muted">
+            <span className={`h-[7px] w-[7px] rounded-full ${syncStatus === 'saving' ? 'animate-pulse bg-amber-500' : 'bg-emerald-500'}`} />
+            <span className="hidden sm:inline">{syncStatus === 'saving' ? 'Saving...' : 'Saved ✓'}</span>
           </div>
 
           <button
-            className="ribbon-collapse-toggle-btn"
+            className="ml-1 inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded border-none bg-transparent text-muted transition-all hover:bg-foreground/10 hover:text-foreground"
             onClick={() => setIsRibbonCollapsed(c => !c)}
             title={isRibbonCollapsed ? "Expand Ribbon Bar (Double-click Tab)" : "Collapse Ribbon Bar (Double-click Tab)"}
             aria-label="Toggle Ribbon Visibility"
@@ -542,21 +580,21 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
 
         {/* ─── Ribbon Toolbars by Active Tab ─────────────────────────────────── */}
         {!isRibbonCollapsed && (
-          <div className="ribbon-toolbar-body">
+          <div className="flex min-h-[40px] flex-nowrap items-center gap-1 overflow-x-auto px-1.5 py-1 [scrollbar-width:none] md:px-3 md:py-1.5">
           {/* HOME TAB */}
           {activeRibbonTab === 'Home' && (
-            <div className="toolbar-section-group">
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
               {/* History */}
-              <div className="toolbar-group">
-                <button className="tool-btn" onClick={() => execCmd('undo')} title="Undo (Ctrl+Z)"><Undo size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('redo')} title="Redo (Ctrl+Y)"><Redo size={14} /></button>
+              <div className={W_GROUP}>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('undo')} title="Undo (Ctrl+Z)"><Undo size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('redo')} title="Redo (Ctrl+Y)"><Redo size={14} /></button>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={W_DIVIDER} />
 
               {/* Font Family & Size */}
-              <div className="toolbar-group">
-                <select className="tool-select" onChange={e => execCmd('fontName', e.target.value)} defaultValue="Calibri" title="Font Family">
+              <div className={W_GROUP}>
+                <select className={W_SELECT} onChange={e => execCmd('fontName', e.target.value)} defaultValue="Calibri" title="Font Family">
                   <option value="Calibri">Calibri</option>
                   <option value="Arial">Arial</option>
                   <option value="Times New Roman">Times New Roman</option>
@@ -565,7 +603,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
                   <option value="Courier New">Courier New</option>
                 </select>
 
-                <select className="tool-select font-size-select" onChange={e => execCmd('fontSize', e.target.value)} defaultValue="3" title="Font Size">
+                <select className={`${W_SELECT} w-[75px]`} onChange={e => execCmd('fontSize', e.target.value)} defaultValue="3" title="Font Size">
                   <option value="1">8 pt</option>
                   <option value="2">10 pt</option>
                   <option value="3">12 pt</option>
@@ -576,112 +614,112 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
                 </select>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={W_DIVIDER} />
 
               {/* Character Formatting */}
-              <div className="toolbar-group">
-                <button className="tool-btn" onClick={() => execCmd('bold')} title="Bold (Ctrl+B)"><Bold size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('italic')} title="Italic (Ctrl+I)"><Italic size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('underline')} title="Underline (Ctrl+U)"><Underline size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('strikeThrough')} title="Strikethrough"><Strikethrough size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('superscript')} title="Superscript">x²</button>
-                <button className="tool-btn" onClick={() => execCmd('subscript')} title="Subscript">x₂</button>
+              <div className={W_GROUP}>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('bold')} title="Bold (Ctrl+B)"><Bold size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('italic')} title="Italic (Ctrl+I)"><Italic size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('underline')} title="Underline (Ctrl+U)"><Underline size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('strikeThrough')} title="Strikethrough"><Strikethrough size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('superscript')} title="Superscript">x²</button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('subscript')} title="Subscript">x₂</button>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={W_DIVIDER} />
 
               {/* Colors */}
-              <div className="toolbar-group">
-                <label className="color-picker-label" title="Font Color">
+              <div className={W_GROUP}>
+                <label className={W_COLOR_LABEL} title="Font Color">
                   <Type size={14} />
-                  <input type="color" onChange={e => execCmd('foreColor', e.target.value)} className="hidden-color-input" />
+                  <input type="color" onChange={e => execCmd('foreColor', e.target.value)} className="absolute h-full w-full cursor-pointer opacity-0" />
                 </label>
-                <label className="color-picker-label" title="Highlight Color">
-                  <div style={{ width: '12px', height: '12px', background: '#facc15', borderRadius: '2px' }} />
-                  <input type="color" onChange={e => execCmd('hiliteColor', e.target.value)} className="hidden-color-input" />
+                <label className={W_COLOR_LABEL} title="Highlight Color">
+                  <div className="h-3 w-3 rounded-[2px] bg-yellow-400" />
+                  <input type="color" onChange={e => execCmd('hiliteColor', e.target.value)} className="absolute h-full w-full cursor-pointer opacity-0" />
                 </label>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={W_DIVIDER} />
 
               {/* Paragraph Formatting */}
-              <div className="toolbar-group">
-                <button className="tool-btn" onClick={() => execCmd('justifyLeft')} title="Align Left"><AlignLeft size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('justifyCenter')} title="Align Center"><AlignCenter size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('justifyRight')} title="Align Right"><AlignRight size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('justifyFull')} title="Justify"><AlignJustify size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('insertUnorderedList')} title="Bullet List"><List size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('insertOrderedList')} title="Numbered List"><ListOrdered size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('indent')} title="Increase Indent"><Indent size={14} /></button>
-                <button className="tool-btn" onClick={() => execCmd('outdent')} title="Decrease Indent"><Outdent size={14} /></button>
+              <div className={W_GROUP}>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('justifyLeft')} title="Align Left"><AlignLeft size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('justifyCenter')} title="Align Center"><AlignCenter size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('justifyRight')} title="Align Right"><AlignRight size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('justifyFull')} title="Justify"><AlignJustify size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('insertUnorderedList')} title="Bullet List"><List size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('insertOrderedList')} title="Numbered List"><ListOrdered size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('indent')} title="Increase Indent"><Indent size={14} /></button>
+                <button className={W_TOOL_BTN} onClick={() => execCmd('outdent')} title="Decrease Indent"><Outdent size={14} /></button>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={W_DIVIDER} />
 
               {/* Heading Styles */}
-              <div className="toolbar-group">
-                <button className="tool-btn action-pill-btn" onClick={() => applyStyleBlock('H1')}>Heading 1</button>
-                <button className="tool-btn action-pill-btn" onClick={() => applyStyleBlock('H2')}>Heading 2</button>
-                <button className="tool-btn action-pill-btn" onClick={() => applyStyleBlock('H3')}>Heading 3</button>
-                <button className="tool-btn action-pill-btn" onClick={() => applyStyleBlock('P')}>Normal</button>
+              <div className={W_GROUP}>
+                <button className={W_PILL_BTN} onClick={() => applyStyleBlock('H1')}>Heading 1</button>
+                <button className={W_PILL_BTN} onClick={() => applyStyleBlock('H2')}>Heading 2</button>
+                <button className={W_PILL_BTN} onClick={() => applyStyleBlock('H3')}>Heading 3</button>
+                <button className={W_PILL_BTN} onClick={() => applyStyleBlock('P')}>Normal</button>
               </div>
             </div>
           )}
 
           {/* FILE TAB */}
           {activeRibbonTab === 'File' && (
-            <div className="toolbar-section-group">
-              <label className="tool-btn action-pill-btn">
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <label className={W_PILL_BTN}>
                 <Upload size={14} /> Open / Import (.docx)
-                <input type="file" accept=".docx" onChange={handleImportDOCX} style={{ display: 'none' }} />
+                <input type="file" accept=".docx" onChange={handleImportDOCX} className="hidden" />
               </label>
-              <button className="tool-btn action-pill-btn" onClick={handleExportDOCX}><Download size={14} /> Download Word (.docx)</button>
-              <button className="tool-btn action-pill-btn" onClick={handlePrint}><Printer size={14} /> Print / Export PDF (Ctrl+P)</button>
+              <button className={W_PILL_BTN} onClick={handleExportDOCX}><Download size={14} /> Download Word (.docx)</button>
+              <button className={W_PILL_BTN} onClick={handlePrint}><Printer size={14} /> Print / Export PDF (Ctrl+P)</button>
             </div>
           )}
 
           {/* INSERT TAB */}
           {activeRibbonTab === 'Insert' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn" onClick={() => setShowTablePicker(true)}><TableIcon size={14} /> Table</button>
-              <label className="tool-btn action-pill-btn">
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button className={W_PILL_BTN} onClick={() => setShowTablePicker(true)}><TableIcon size={14} /> Table</button>
+              <label className={W_PILL_BTN}>
                 <Image size={14} /> Picture
-                <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
+                <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
               </label>
-              <button className="tool-btn action-pill-btn" onClick={() => setShowLinkModal(true)}><Link2 size={14} /> Link</button>
-              <button className="tool-btn action-pill-btn" onClick={insertPageBreak} title="Page Break (Ctrl+Enter)"><Minus size={14} /> Page Break</button>
-              <button className="tool-btn action-pill-btn" onClick={() => execCmd('insertHorizontalRule')}><Minus size={14} /> Horizontal Line</button>
-              <button className="tool-btn action-pill-btn" onClick={() => execCmd('insertHTML', `<span>${new Date().toLocaleDateString()}</span>`)}><Calendar size={14} /> Date & Time</button>
+              <button className={W_PILL_BTN} onClick={() => setShowLinkModal(true)}><Link2 size={14} /> Link</button>
+              <button className={W_PILL_BTN} onClick={insertPageBreak} title="Page Break (Ctrl+Enter)"><Minus size={14} /> Page Break</button>
+              <button className={W_PILL_BTN} onClick={() => execCmd('insertHorizontalRule')}><Minus size={14} /> Horizontal Line</button>
+              <button className={W_PILL_BTN} onClick={() => execCmd('insertHTML', `<span>${new Date().toLocaleDateString()}</span>`)}><Calendar size={14} /> Date & Time</button>
             </div>
           )}
 
           {/* LAYOUT TAB */}
           {activeRibbonTab === 'Layout' && (
-            <div className="toolbar-section-group">
-              <div className="toolbar-group">
-                <label className="layout-select-label">Size:</label>
-                <select className="tool-select" value={pageSizeKey} onChange={e => setPageSizeKey(e.target.value)}>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <div className={W_GROUP}>
+                <label className="mr-1 text-[0.78rem] text-muted">Size:</label>
+                <select className={W_SELECT} value={pageSizeKey} onChange={e => setPageSizeKey(e.target.value)}>
                   {Object.entries(PAGE_SIZES).map(([key, val]) => (
                     <option key={key} value={key}>{val.name}</option>
                   ))}
                 </select>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={W_DIVIDER} />
 
-              <div className="toolbar-group">
-                <label className="layout-select-label">Orientation:</label>
-                <select className="tool-select" value={orientation} onChange={e => setOrientation(e.target.value)}>
+              <div className={W_GROUP}>
+                <label className="mr-1 text-[0.78rem] text-muted">Orientation:</label>
+                <select className={W_SELECT} value={orientation} onChange={e => setOrientation(e.target.value)}>
                   <option value="portrait">Portrait</option>
                   <option value="landscape">Landscape</option>
                 </select>
               </div>
 
-              <div className="toolbar-divider" />
+              <div className={W_DIVIDER} />
 
-              <div className="toolbar-group">
-                <label className="layout-select-label">Margins:</label>
-                <select className="tool-select" value={marginPreset} onChange={e => setMarginPreset(e.target.value)}>
+              <div className={W_GROUP}>
+                <label className="mr-1 text-[0.78rem] text-muted">Margins:</label>
+                <select className={W_SELECT} value={marginPreset} onChange={e => setMarginPreset(e.target.value)}>
                   {Object.entries(MARGIN_PRESETS).map(([key, val]) => (
                     <option key={key} value={key}>{val.name}</option>
                   ))}
@@ -692,41 +730,49 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
 
           {/* REFERENCES TAB */}
           {activeRibbonTab === 'References' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn" onClick={insertTableOfContents}><BookOpen size={14} /> Table of Contents</button>
-              <button className="tool-btn action-pill-btn" onClick={() => execCmd('insertHTML', '<span class="footnote-ref">[1]</span>')}>Insert Footnote</button>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button className={W_PILL_BTN} onClick={insertTableOfContents}><BookOpen size={14} /> Table of Contents</button>
+              <button className={W_PILL_BTN} onClick={() => execCmd('insertHTML', '<span class="footnote-ref">[1]</span>')}>Insert Footnote</button>
             </div>
           )}
 
           {/* REVIEW TAB */}
           {activeRibbonTab === 'Review' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn" onClick={() => alert(`Document Statistics:\n• Words: ${wordCount}\n• Characters: ${charCount}\n• Pages: ~${pageCount}`)}>Word Count</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setShowFindReplace(true)}><Search size={14} /> Find & Replace (Ctrl+F)</button>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button className={W_PILL_BTN} onClick={() => alert(`Document Statistics:\n• Words: ${wordCount}\n• Characters: ${charCount}\n• Pages: ~${pageCount}`)}>Word Count</button>
+              <button className={W_PILL_BTN} onClick={() => setShowFindReplace(true)}><Search size={14} /> Find & Replace (Ctrl+F)</button>
             </div>
           )}
 
           {/* VIEW TAB */}
           {activeRibbonTab === 'View' && (
-            <div className="toolbar-section-group">
-              <button className={`tool-btn action-pill-btn ${showOutline ? 'active' : ''}`} onClick={() => setShowOutline(o => !o)}><Layout size={14} /> Navigation Outline</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setZoomLevel(z => Math.max(50, z - 10))}><ZoomOut size={14} /> Zoom -</button>
-              <span className="zoom-text">{zoomLevel}%</span>
-              <button className="tool-btn action-pill-btn" onClick={() => setZoomLevel(z => Math.min(200, z + 10))}><ZoomIn size={14} /> Zoom +</button>
-              <button className="tool-btn action-pill-btn" onClick={() => setZoomLevel(100)}>Fit 100%</button>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button
+                className={`${W_PILL_BTN} ${showOutline ? '!border-blue-500 !bg-blue-500/20 !text-blue-500' : ''}`}
+                onClick={() => setShowOutline(o => !o)}
+              >
+                <Layout size={14} /> Navigation Outline
+              </button>
+              <button className={W_PILL_BTN} onClick={() => setZoomLevel(z => Math.max(50, z - 10))}><ZoomOut size={14} /> Zoom -</button>
+              <span className="min-w-[36px] text-center text-[0.75rem] text-muted">{zoomLevel}%</span>
+              <button className={W_PILL_BTN} onClick={() => setZoomLevel(z => Math.min(200, z + 10))}><ZoomIn size={14} /> Zoom +</button>
+              <button className={W_PILL_BTN} onClick={() => setZoomLevel(100)}>Fit 100%</button>
             </div>
           )}
 
           {/* AI TAB */}
           {activeRibbonTab === '✨ AI' && (
-            <div className="toolbar-section-group">
-              <button className="tool-btn action-pill-btn ai-btn" onClick={() => { setAiAction('improve'); setShowAiModal(true); }}>
+            <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+              <button
+                className={`${W_PILL_BTN} border-purple-500/40 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(59,130,246,0.2))] text-purple-400`}
+                onClick={() => { setAiAction('improve'); setShowAiModal(true); }}
+              >
                 <Sparkles size={14} /> ✨ Improve Selected Writing
               </button>
-              <button className="tool-btn action-pill-btn" onClick={() => { setAiAction('grammar'); setShowAiModal(true); }}>Fix Grammar</button>
-              <button className="tool-btn action-pill-btn" onClick={() => { setAiAction('concise'); setShowAiModal(true); }}>Make Concise</button>
-              <button className="tool-btn action-pill-btn" onClick={() => { setAiAction('expand'); setShowAiModal(true); }}>Expand Text</button>
-              <button className="tool-btn action-pill-btn" onClick={() => { setAiAction('summarize'); setShowAiModal(true); }}>Summarize</button>
+              <button className={W_PILL_BTN} onClick={() => { setAiAction('grammar'); setShowAiModal(true); }}>Fix Grammar</button>
+              <button className={W_PILL_BTN} onClick={() => { setAiAction('concise'); setShowAiModal(true); }}>Make Concise</button>
+              <button className={W_PILL_BTN} onClick={() => { setAiAction('expand'); setShowAiModal(true); }}>Expand Text</button>
+              <button className={W_PILL_BTN} onClick={() => { setAiAction('summarize'); setShowAiModal(true); }}>Summarize</button>
             </div>
           )}
         </div>
@@ -734,20 +780,26 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
       </div>
 
       {/* ─── Document Workspace & Page Viewport ─────────────────────────────── */}
-      <div className="word-workspace-body">
+      <div className="relative flex flex-1 overflow-hidden bg-[#111122]">
         {/* Navigation Outline Sidebar */}
         {showOutline && (
-          <div className="word-outline-sidebar">
-            <div className="outline-header">
-              <h4>Headings Outline</h4>
-              <button onClick={() => setShowOutline(false)}><X size={12} /></button>
+          <div className="absolute top-0 bottom-0 left-0 z-50 flex w-[240px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface shadow-[4px_0_16px_rgba(0,0,0,0.4)] md:static md:z-10 md:shadow-none print:hidden">
+            <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
+              <h4 className="m-0 text-[0.85rem] text-foreground">Headings Outline</h4>
+              <button className="cursor-pointer border-none bg-transparent text-muted" onClick={() => setShowOutline(false)}><X size={12} /></button>
             </div>
-            <div className="outline-list">
+            <div className="flex flex-col gap-1.5 px-3 py-2.5">
               {headingsOutline.length === 0 ? (
-                <p className="no-headings-text">Apply Heading 1, 2, or 3 styles to populate navigation outline.</p>
+                <p className="m-0 text-[0.78rem] leading-[1.4] text-muted">Apply Heading 1, 2, or 3 styles to populate navigation outline.</p>
               ) : (
                 headingsOutline.map(h => (
-                  <a key={h.id} href={`#${h.id}`} className={`outline-item ${h.level}`}>
+                  <a
+                    key={h.id}
+                    href={`#${h.id}`}
+                    className={`truncate rounded py-1 pr-1.5 text-[0.8rem] no-underline transition-all hover:bg-blue-500/15 hover:text-primary ${
+                      h.level === 'h1' ? 'pl-1.5 font-semibold text-foreground' : h.level === 'h2' ? 'pl-4 text-muted' : 'pl-[26px] text-[0.75rem] text-muted'
+                    }`}
+                  >
                     {h.text}
                   </a>
                 ))
@@ -757,13 +809,16 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
         )}
 
         {/* Scaled Document Pages Container */}
-        <div className="word-document-scroll-viewport" style={{ zoom: `${zoomLevel}%` }}>
-          <div className="word-paper-page" style={activePageStyle}>
+        <div className="box-border flex w-full flex-1 flex-col items-center gap-7 overflow-auto px-1.5 py-2.5 md:px-5 md:py-9" style={{ zoom: `${zoomLevel}%` }}>
+          <div
+            className="relative box-border flex !min-h-0 !w-full !max-w-full flex-col rounded-md !bg-white !px-2 !py-3 !text-gray-900 shadow-[0_2px_10px_rgba(0,0,0,0.05)] transition-all sm:!px-3 sm:!py-4 md:!min-h-[1000px] md:!w-auto md:!rounded-[2px] md:!shadow-[0_10px_30px_rgba(0,0,0,0.45),0_2px_8px_rgba(0,0,0,0.3)] print:!m-0 print:!w-full print:!rounded-none print:!p-[20mm] print:!shadow-none"
+            style={activePageStyle}
+          >
             {/* Header Area */}
-            <div className="word-page-header-banner">
+            <div className="mb-4 border-b border-dashed border-gray-300 pb-2">
               <input
                 type="text"
-                className="page-header-input"
+                className="w-full border-none bg-transparent text-[0.72rem] !text-gray-500 italic outline-none focus:!text-gray-900 sm:text-[0.8rem]"
                 value={headerText}
                 onChange={e => setHeaderText(e.target.value)}
                 placeholder="Header Text (Double-click to edit)"
@@ -773,64 +828,64 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
             {/* Editable Content Body */}
             <div
               ref={editorRef}
-              className="word-editable-content"
+              className={W_EDITABLE_CLASS}
               contentEditable={userRole !== 'Viewer'}
               onInput={handleEditorInput}
               suppressContentEditableWarning
             />
 
             {/* Footer Area with Page Numbers */}
-            <div className="word-page-footer-banner">
+            <div className="mt-[24pt] flex items-center justify-between border-t border-dashed border-gray-300 pt-2">
               <input
                 type="text"
-                className="page-footer-input"
+                className="flex-1 border-none bg-transparent text-[0.72rem] text-gray-500 outline-none focus:text-gray-900 sm:text-[0.8rem]"
                 value={footerText}
                 onChange={e => setFooterText(e.target.value)}
                 placeholder="Footer Text"
               />
-              {showPageNumbers && <span className="footer-page-num">Page 1 of {pageCount}</span>}
+              {showPageNumbers && <span className="ml-3 text-[0.8rem] font-medium text-gray-500">Page 1 of {pageCount}</span>}
             </div>
           </div>
         </div>
       </div>
 
       {/* ─── Bottom Status Bar ──────────────────────────────────────────────── */}
-      <div className="word-status-bar">
-        <div className="status-left">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-t border-border bg-canvas px-2 py-1 text-[0.7rem] text-muted select-none md:px-3 md:text-[0.74rem] print:hidden">
+        <div className="flex items-center gap-2">
           <span>Page 1 of {pageCount}</span>
-          <span className="status-sep">|</span>
+          <span className="opacity-40">|</span>
           <span>Words: {wordCount}</span>
-          <span className="status-sep">|</span>
+          <span className="opacity-40">|</span>
           <span>Characters: {charCount}</span>
         </div>
-        <div className="status-right">
+        <div className="hidden items-center gap-2 md:flex">
           <span>English (US)</span>
-          <span className="status-sep">|</span>
+          <span className="opacity-40">|</span>
           <span>Zoom: {zoomLevel}%</span>
         </div>
       </div>
 
       {/* ─── Insert Link Modal ──────────────────────────────────────────────── */}
       {showLinkModal && (
-        <div className="word-modal-overlay">
-          <div className="word-modal-card">
-            <div className="modal-header">
+        <div className={W_MODAL_OVERLAY}>
+          <div className={W_MODAL_CARD}>
+            <div className={W_MODAL_HEADER}>
               <h3><Link2 size={16} /> Insert Hyperlink</h3>
               <button onClick={() => setShowLinkModal(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body">
-              <div className="input-row">
+            <div className={W_MODAL_BODY}>
+              <div className={W_INPUT_ROW}>
                 <label>Display Text:</label>
                 <input type="text" value={linkText} onChange={e => setLinkText(e.target.value)} placeholder="e.g. Trinetra Documentation" />
               </div>
-              <div className="input-row">
+              <div className={W_INPUT_ROW}>
                 <label>URL / Destination:</label>
                 <input type="text" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder="https://example.com" autoFocus />
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={() => setShowLinkModal(false)}>Cancel</button>
-              <button className="btn-primary" onClick={handleInsertLink}>Insert Link</button>
+            <div className={W_MODAL_FOOTER}>
+              <button className={W_BTN_SEC} onClick={() => setShowLinkModal(false)}>Cancel</button>
+              <button className={W_BTN_PRI} onClick={handleInsertLink}>Insert Link</button>
             </div>
           </div>
         </div>
@@ -838,25 +893,25 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
 
       {/* ─── Table Dimension Picker Modal ──────────────────────────────────── */}
       {showTablePicker && (
-        <div className="word-modal-overlay">
-          <div className="word-modal-card">
-            <div className="modal-header">
+        <div className={W_MODAL_OVERLAY}>
+          <div className={W_MODAL_CARD}>
+            <div className={W_MODAL_HEADER}>
               <h3><TableIcon size={16} /> Insert Table</h3>
               <button onClick={() => setShowTablePicker(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body">
-              <div className="input-row">
+            <div className={W_MODAL_BODY}>
+              <div className={W_INPUT_ROW}>
                 <label>Number of Rows:</label>
                 <input type="number" min={1} max={50} value={tableRows} onChange={e => setTableRows(parseInt(e.target.value) || 1)} />
               </div>
-              <div className="input-row">
+              <div className={W_INPUT_ROW}>
                 <label>Number of Columns:</label>
                 <input type="number" min={1} max={20} value={tableCols} onChange={e => setTableCols(parseInt(e.target.value) || 1)} />
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={() => setShowTablePicker(false)}>Cancel</button>
-              <button className="btn-primary" onClick={() => insertTable(tableRows, tableCols)}>Insert Table</button>
+            <div className={W_MODAL_FOOTER}>
+              <button className={W_BTN_SEC} onClick={() => setShowTablePicker(false)}>Cancel</button>
+              <button className={W_BTN_PRI} onClick={() => insertTable(tableRows, tableCols)}>Insert Table</button>
             </div>
           </div>
         </div>
@@ -864,29 +919,29 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
 
       {/* ─── Find & Replace Dialog ─────────────────────────────────────────── */}
       {showFindReplace && (
-        <div className="word-modal-overlay">
-          <div className="word-modal-card">
-            <div className="modal-header">
+        <div className={W_MODAL_OVERLAY}>
+          <div className={W_MODAL_CARD}>
+            <div className={W_MODAL_HEADER}>
               <h3><Search size={16} /> Find & Replace</h3>
               <button onClick={() => setShowFindReplace(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body">
-              <div className="input-row">
+            <div className={W_MODAL_BODY}>
+              <div className={W_INPUT_ROW}>
                 <label>Find:</label>
                 <input type="text" value={findText} onChange={e => setFindText(e.target.value)} autoFocus />
               </div>
-              <div className="input-row">
+              <div className={W_INPUT_ROW}>
                 <label>Replace with:</label>
                 <input type="text" value={replaceText} onChange={e => setReplaceText(e.target.value)} />
               </div>
-              <div className="checkbox-row">
+              <div className="flex items-center gap-1.5 text-[0.82rem]">
                 <input type="checkbox" id="wordMatchCase" checked={findMatchCase} onChange={e => setFindMatchCase(e.target.checked)} />
                 <label htmlFor="wordMatchCase">Match Case</label>
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={handleFindNext}>Find Next</button>
-              <button className="btn-primary" onClick={handleReplaceAll}>Replace All</button>
+            <div className={W_MODAL_FOOTER}>
+              <button className={W_BTN_SEC} onClick={handleFindNext}>Find Next</button>
+              <button className={W_BTN_PRI} onClick={handleReplaceAll}>Replace All</button>
             </div>
           </div>
         </div>
@@ -894,16 +949,16 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
 
       {/* ─── ✨ AI Writing Copilot Modal ────────────────────────────────────── */}
       {showAiModal && (
-        <div className="word-modal-overlay">
-          <div className="word-modal-card ai-modal">
-            <div className="modal-header">
+        <div className={W_MODAL_OVERLAY}>
+          <div className={`${W_MODAL_CARD} w-[480px]`}>
+            <div className={W_MODAL_HEADER}>
               <h3><Sparkles size={16} /> Trinetra AI Writing Copilot</h3>
               <button onClick={() => setShowAiModal(false)}><X size={14} /></button>
             </div>
-            <div className="modal-body">
-              <div className="input-row">
+            <div className={W_MODAL_BODY}>
+              <div className={W_INPUT_ROW}>
                 <label>Select AI Writing Goal:</label>
-                <select className="tool-select" value={aiAction} onChange={e => setAiAction(e.target.value)}>
+                <select className={W_SELECT} value={aiAction} onChange={e => setAiAction(e.target.value)}>
                   <option value="improve">Improve Writing & Clarity</option>
                   <option value="grammar">Fix Grammar & Punctuation</option>
                   <option value="concise">Make Concise & Punchy</option>
@@ -915,7 +970,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
 
               {aiAction === 'custom' && (
                 <textarea
-                  className="ai-prompt-input"
+                  className="w-full resize-y rounded border border-purple-500/30 bg-canvas p-2 font-sans text-base text-foreground outline-none focus:border-purple-500 md:text-[0.85rem]"
                   rows={2}
                   placeholder="Enter specific instructions for AI..."
                   value={aiCustomPrompt}
@@ -923,19 +978,24 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
                 />
               )}
 
-              {isAiLoading && <div className="ai-loading-indicator"><RefreshCw size={16} className="spin" /> Generating revision...</div>}
+              {isAiLoading && <div className="flex items-center gap-1.5 text-[0.82rem] text-purple-400"><RefreshCw size={16} className="animate-spin" /> Generating revision...</div>}
 
               {aiResponse && (
-                <div className="ai-response-box">
-                  <h4>AI Suggested Revision:</h4>
-                  <pre>{aiResponse}</pre>
-                  <button className="apply-formula-btn" onClick={applyAiText}>Apply to Document</button>
+                <div className="flex flex-col gap-2 rounded-md border border-purple-500/25 bg-purple-500/10 p-2.5">
+                  <h4 className="m-0 text-[0.8rem] text-purple-400">AI Suggested Revision:</h4>
+                  <pre className="m-0 font-sans text-[0.8rem] whitespace-pre-wrap text-foreground">{aiResponse}</pre>
+                  <button
+                    className="cursor-pointer self-start rounded border-none bg-purple-500 px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-purple-600"
+                    onClick={applyAiText}
+                  >
+                    Apply to Document
+                  </button>
                 </div>
               )}
             </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={() => setShowAiModal(false)}>Close</button>
-              <button className="btn-primary" onClick={handleAskAiWriting} disabled={isAiLoading}>Run AI Assistant</button>
+            <div className={W_MODAL_FOOTER}>
+              <button className={W_BTN_SEC} onClick={() => setShowAiModal(false)}>Close</button>
+              <button className={W_BTN_PRI} onClick={handleAskAiWriting} disabled={isAiLoading}>Run AI Assistant</button>
             </div>
           </div>
         </div>
