@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 const backendPort = process.env.VITE_BACKEND_PORT || process.env.PORT || '10000'
 const backendHttp = `http://localhost:${backendPort}`
@@ -7,7 +8,7 @@ const backendWs = `ws://localhost:${backendPort}`
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {

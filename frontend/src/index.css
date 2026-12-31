@@ -1,6 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+@import "tailwindcss";
 @import './styles/tour.css';
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+/* Map existing runtime CSS theme variables into Tailwind v4 utility tokens */
+@theme inline {
+  --color-primary: var(--primary-color);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary-color);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-surface: var(--card-background);
+  --color-canvas: var(--light-color);
+  --color-border: var(--border-color);
+  --color-foreground: var(--text-color);
+  --color-muted: var(--text-muted);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
 
 /* =========================================================
    DESIGN TOKENS & SYSTEM VARIABLES
