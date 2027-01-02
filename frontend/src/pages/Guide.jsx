@@ -1,6 +1,6 @@
 /**
  * @file pages/Guide.jsx
- * @description Complete User Guide for AnonHub / Trinetra with table of contents,
+ * @description Complete User Guide for Anonhub with table of contents,
  * collapsible sections, and search — documenting all modules across the platform.
  */
 
@@ -35,10 +35,10 @@ const SECTIONS = [
     {
         id: 'what-is-trinetra',
         icon: <Book size={18} />,
-        title: '1. What is Trinetra / AnonHub?',
+        title: '1. What is Anonhub?',
         content: (
             <div>
-                <p>Trinetra (AnonHub) is a <strong>free, anonymous, all-in-one real-time collaboration suite</strong>. No registration, no user account, and no personal data tracking — just create or join a room with a password key and start collaborating with your team.</p>
+                <p>Anonhub is a <strong>free, anonymous, all-in-one real-time collaboration suite</strong>. No registration, no user account, and no personal data tracking — just create or join a room with a password key and start collaborating with your team.</p>
                 <p>Core Capabilities:</p>
                 <ul>
                     <li>💬 <strong>Encrypted Chat Rooms:</strong> Instant messaging, voice notes recording, inline image rendering, and emoji reactions.</li>
@@ -428,7 +428,7 @@ export default function Guide() {
             <div className="mb-9 flex flex-col items-center gap-4 rounded-2xl bg-[linear-gradient(135deg,var(--primary-color)_0%,var(--secondary-color)_100%)] p-5 text-center text-white shadow-[0_10px_30px_rgba(0,0,0,0.2)] sm:flex-row sm:p-6 sm:text-left md:gap-5 md:p-8">
                 <Book size={40} className="h-8 w-8 shrink-0 opacity-92 md:h-10 md:w-10" />
                 <div>
-                    <h2 className="m-0 mb-1 text-[1.3rem] font-extrabold text-white sm:text-[1.5rem] md:text-[1.8rem]">AnonHub & Trinetra User Guide</h2>
+                    <h2 className="m-0 mb-1 text-[1.3rem] font-extrabold text-white sm:text-[1.5rem] md:text-[1.8rem]">Anonhub User Guide</h2>
                     <p className="m-0 text-[0.85rem] text-white/90 sm:text-[0.92rem] md:text-base">Comprehensive documentation for all collaborative workspaces, office tools, video calling, and AI features.</p>
                 </div>
             </div>

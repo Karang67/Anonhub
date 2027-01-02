@@ -1,9 +1,9 @@
 /**
  * @file SpreadsheetEditor.jsx
- * @description Full-featured Microsoft Excel-style collaborative spreadsheet editor for Trinetra.
+ * @description Full-featured Microsoft Excel-style collaborative spreadsheet editor for Anonhub.
  * Features ribbon navigation, multi-sheet workbooks, formula engine, cell formatting,
  * row/column management, autofill, embedded charts, data validation, conditional formatting,
- * import/export (.xlsx/.csv), real-time peer cursors, find/replace, and Trinetra AI assistant.
+ * import/export (.xlsx/.csv), real-time peer cursors, find/replace, and Anonhub AI assistant.
  */
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -783,7 +783,7 @@ export default function SpreadsheetEditor({
       XLSX.utils.book_append_sheet(wb, ws, sh.name.slice(0, 31));
     });
 
-    XLSX.writeFile(wb, `${roomName || 'Trinetra'}_Workbook.xlsx`);
+    XLSX.writeFile(wb, `${roomName || 'Anonhub'}_Workbook.xlsx`);
   };
 
   const handleExportCSV = () => {
@@ -933,7 +933,7 @@ export default function SpreadsheetEditor({
     emitWorkbookUpdate(newWb);
   };
 
-  // ─── ✨ Trinetra AI Spreadsheet Assistant ──────────────────────────────────
+  // ─── ✨ Anonhub AI Spreadsheet Assistant ──────────────────────────────────
   const handleAskAi = async () => {
     if (!aiPrompt.trim()) return;
     setIsAiLoading(true);
@@ -951,7 +951,7 @@ export default function SpreadsheetEditor({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: `You are Trinetra AI Spreadsheet Copilot. The user has selected cell/range ${selectionRange.start}:${selectionRange.end} in sheet "${activeSheet.name}".
+          message: `You are Anonhub AI Spreadsheet Copilot. The user has selected cell/range ${selectionRange.start}:${selectionRange.end} in sheet "${activeSheet.name}".
 Sample data in range: ${JSON.stringify(sampleData)}
 
 User Request: "${aiPrompt}"
@@ -966,7 +966,7 @@ Respond with:
       const data = await res.json();
       setAiResponse(data.response || 'Formula generated successfully.');
     } catch {
-      setAiResponse('Could not connect to Trinetra AI assistant.');
+      setAiResponse('Could not connect to Anonhub AI assistant.');
     } finally {
       setIsAiLoading(false);
     }
@@ -1266,7 +1266,7 @@ Respond with:
                 className={`${S_PILL_BTN} border-primary/40 bg-primary/12 text-primary hover:bg-primary/20`}
                 onClick={() => setShowAiModal(true)}
               >
-                <Sparkles size={14} /> ✨ Ask Trinetra AI Copilot
+                <Sparkles size={14} /> ✨ Ask Anonhub AI Copilot
               </button>
               <button className={S_PILL_BTN} onClick={() => {
                 setAiPrompt('Clean this data, trim extra spaces, and standardize casing.');
@@ -1592,7 +1592,7 @@ Respond with:
         <div className={S_MODAL_OVERLAY}>
           <div className={`${S_MODAL_CARD} md:w-[480px]`}>
             <div className={S_MODAL_HEADER}>
-              <h3><Sparkles size={16} /> Trinetra AI Spreadsheet Copilot</h3>
+              <h3><Sparkles size={16} /> Anonhub AI Spreadsheet Copilot</h3>
               <button onClick={() => setShowAiModal(false)}><X size={14} /></button>
             </div>
             <div className={S_MODAL_BODY}>

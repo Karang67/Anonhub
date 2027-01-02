@@ -183,7 +183,7 @@ function AppContent() {
       {/* Global sticky footer - dynamically hidden on workspace views */}
       {!hideFooter && (
         <footer className="footer">
-          <p style={{ margin: 0 }}>&copy; 2025 Trinetra. All rights reserved.</p>
+          <p style={{ margin: 0 }}>&copy; 2025 Anonhub. All rights reserved.</p>
         </footer>
       )}
 

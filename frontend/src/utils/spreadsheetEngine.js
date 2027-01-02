@@ -1,6 +1,6 @@
 /**
  * @file spreadsheetEngine.js
- * @description Advanced Microsoft Excel-compatible Formula Engine for Trinetra.
+ * @description Advanced Microsoft Excel-compatible Formula Engine for Anonhub.
  * Supports relative & absolute cell references ($A$1), multi-cell ranges (A1:B10),
  * cross-sheet references (Sheet1!A1), circular dependency detection, and a rich function catalog.
  */

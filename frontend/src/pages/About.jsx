@@ -1,6 +1,6 @@
 /**
  * @file About.jsx
- * @description About Page for Trinetra styled with Tailwind CSS v4.
+ * @description About Page for Anonhub styled with Tailwind CSS v4.
  */
 
 import React from 'react';
@@ -23,11 +23,11 @@ export default function About() {
   return (
     <main className="mx-auto w-full max-w-[960px] flex-1 px-5 py-10">
       <h2 className="mb-4 text-center text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-        About Trinetra
+        About Anonhub
       </h2>
 
       <p className="mx-auto mb-10 max-w-[760px] text-center text-base leading-relaxed text-muted sm:text-lg">
-        Trinetra is a free, open-source platform for <strong className="text-foreground">anonymous real-time collaboration</strong>. No accounts, no tracking — just create a room, share the link, and work together instantly.
+        Anonhub is a free, open-source platform for <strong className="text-foreground">anonymous real-time collaboration</strong>. No accounts, no tracking — just create a room, share the link, and work together instantly.
       </p>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -45,7 +45,7 @@ export default function About() {
             <Compass size={20} className="text-secondary" /> How It Works
           </h3>
           <ol className="m-0 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-muted">
-            <li>Open Trinetra and create a room.</li>
+            <li>Open Anonhub and create a room.</li>
             <li>Share the room name and access key privately.</li>
             <li>Others join with a random anonymous name.</li>
             <li>Collaborate in chat, docs, code, or whiteboard.</li>
@@ -58,7 +58,7 @@ export default function About() {
             <Sparkles size={20} className="text-primary" /> Core Values
           </h3>
           <p className="m-0 text-sm leading-relaxed text-muted">
-            Clean interface, responsive real-time editors, zero-configuration setup. No account means no barriers — open Trinetra, create a room, and start collaborating in under 30 seconds.
+            Clean interface, responsive real-time editors, zero-configuration setup. No account means no barriers — open Anonhub, create a room, and start collaborating in under 30 seconds.
           </p>
         </section>
       </div>
@@ -82,7 +82,7 @@ export default function About() {
           <Code2 size={20} className="text-secondary" /> Technology
         </h3>
         <p className="m-0 text-sm leading-relaxed text-muted">
-          Trinetra is built with <strong className="text-foreground">Node.js</strong> + <strong className="text-foreground">Express</strong>, <strong className="text-foreground">Socket.IO</strong> for real-time sync, <strong className="text-foreground">MongoDB/Mongoose</strong> for persistence, <strong className="text-foreground">React + Vite + Tailwind CSS</strong> on the frontend, <strong className="text-foreground">Fabric.js</strong> for the whiteboard, <strong className="text-foreground">Monaco Editor</strong> for code, <strong className="text-foreground">TinyMCE</strong> for documents, and <strong className="text-foreground">WebRTC</strong> for peer-to-peer calls.
+          Anonhub is built with <strong className="text-foreground">Node.js</strong> + <strong className="text-foreground">Express</strong>, <strong className="text-foreground">Socket.IO</strong> for real-time sync, <strong className="text-foreground">MongoDB/Mongoose</strong> for persistence, <strong className="text-foreground">React + Vite + Tailwind CSS</strong> on the frontend, <strong className="text-foreground">Fabric.js</strong> for the whiteboard, <strong className="text-foreground">Monaco Editor</strong> for code, <strong className="text-foreground">TinyMCE</strong> for documents, and <strong className="text-foreground">WebRTC</strong> for peer-to-peer calls.
         </p>
       </section>
 
@@ -91,7 +91,7 @@ export default function About() {
           <Heart size={20} className="fill-rose-500 text-rose-500" /> Open Source &amp; Free
         </h3>
         <p className="m-0 max-w-[580px] text-sm leading-relaxed text-muted">
-          Trinetra is developed by developers, for developers, writers, students, and teams worldwide. Contributions and feedback are welcome.
+          Anonhub is developed by developers, for developers, writers, students, and teams worldwide. Contributions and feedback are welcome.
         </p>
         <Link
           to="/guide"

@@ -169,7 +169,7 @@ export default function WhiteboardRoom() {
             className="inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-white"
           >
             <Palette size={18} className="shrink-0 text-primary" />
-            <span className="text-sm font-bold tracking-tight sm:text-base">Trinetra</span>
+            <span className="text-sm font-bold tracking-tight sm:text-base">Anonhub</span>
             <span className="hidden rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase sm:inline-block">
               Whiteboard
             </span>

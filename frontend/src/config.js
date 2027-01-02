@@ -1,6 +1,6 @@
 /**
  * @file config.js
- * @description Centralized environment configuration for Trinetra frontend.
+ * @description Centralized environment configuration for Anonhub frontend.
  * Manages API and Socket.IO URLs based on VITE_API_URL and VITE_SOCKET_URL environment variables.
  */
 

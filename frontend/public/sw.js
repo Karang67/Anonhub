@@ -1,5 +1,5 @@
 /**
- * Trinetra Service Worker (sw.js)
+ * Anonhub Service Worker (sw.js)
  * Network-first for HTML/JS/CSS so users ALWAYS get the latest deployed version
  * without needing manual refreshes. Cache-first only for static media/icons offline.
  */
@@ -86,12 +86,12 @@ self.addEventListener('fetch', (event) => {
 
 // Push notifications
 self.addEventListener('push', (event) => {
-  let data = { title: 'Trinetra', body: 'New activity!' };
+  let data = { title: 'Anonhub', body: 'New activity!' };
   try {
     if (event.data) data = event.data.json();
   } catch (_) {}
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Trinetra', {
+    self.registration.showNotification(data.title || 'Anonhub', {
       body: data.body || 'You have a new message.',
       icon: '/icon-192.png',
       badge: '/icon-192.png',

@@ -1,9 +1,9 @@
 /**
  * @file WordEditor.jsx
- * @description Microsoft Word-style collaborative document processor for Trinetra.
+ * @description Microsoft Word-style collaborative document processor for Anonhub.
  * Features realistic A4 page layouts, margins, orientation, headers/footers, dynamic page numbers,
  * rich typography, tables, images, hyperlinks, outline, find & replace, .docx import/export,
- * print layout, Trinetra AI writing assistant, and real-time collaboration.
+ * print layout, Anonhub AI writing assistant, and real-time collaboration.
  */
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -88,7 +88,7 @@ export default function WordEditor({
   const [pageSizeKey, setPageSizeKey] = useState('A4');
   const [orientation, setOrientation] = useState('portrait'); // 'portrait' | 'landscape'
   const [marginPreset, setMarginPreset] = useState('normal');
-  const [headerText, setHeaderText] = useState('Trinetra Office Document');
+  const [headerText, setHeaderText] = useState('Anonhub Office Document');
   const [footerText, setFooterText] = useState('');
   const [showPageNumbers, setShowPageNumbers] = useState(true);
 
@@ -410,7 +410,7 @@ export default function WordEditor({
     const blob = await Packer.toBlob(doc);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `${roomName || 'Trinetra'}_Document.docx`;
+    link.download = `${roomName || 'Anonhub'}_Document.docx`;
     link.click();
     URL.revokeObjectURL(link.href);
   };
@@ -445,7 +445,7 @@ export default function WordEditor({
     alert('Replaced all occurrences in document.');
   };
 
-  // ─── ✨ Trinetra AI Writing Copilot ─────────────────────────────────────────
+  // ─── ✨ Anonhub AI Writing Copilot ─────────────────────────────────────────
   const handleAskAiWriting = async () => {
     const selection = window.getSelection().toString().trim();
     const selectedOrFullText = selection || editorRef.current?.innerText.slice(0, 1500) || '';
@@ -470,7 +470,7 @@ export default function WordEditor({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: `You are Trinetra AI Document Writing Copilot.
+          message: `You are Anonhub AI Document Writing Copilot.
 Action: ${systemInstruction}
 
 Text to Process:
@@ -485,7 +485,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
       const data = await res.json();
       setAiResponse(data.response || 'Text improved.');
     } catch {
-      setAiResponse('Could not connect to Trinetra AI writing assistant.');
+      setAiResponse('Could not connect to Anonhub AI writing assistant.');
     } finally {
       setIsAiLoading(false);
     }
@@ -874,7 +874,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
             <div className={W_MODAL_BODY}>
               <div className={W_INPUT_ROW}>
                 <label>Display Text:</label>
-                <input type="text" value={linkText} onChange={e => setLinkText(e.target.value)} placeholder="e.g. Trinetra Documentation" />
+                <input type="text" value={linkText} onChange={e => setLinkText(e.target.value)} placeholder="e.g. Anonhub Documentation" />
               </div>
               <div className={W_INPUT_ROW}>
                 <label>URL / Destination:</label>
@@ -950,7 +950,7 @@ Respond with ONLY the revised text ready to be inserted into a Word document.`
         <div className={W_MODAL_OVERLAY}>
           <div className={`${W_MODAL_CARD} w-[480px]`}>
             <div className={W_MODAL_HEADER}>
-              <h3><Sparkles size={16} /> Trinetra AI Writing Copilot</h3>
+              <h3><Sparkles size={16} /> Anonhub AI Writing Copilot</h3>
               <button onClick={() => setShowAiModal(false)}><X size={14} /></button>
             </div>
             <div className={W_MODAL_BODY}>

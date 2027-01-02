@@ -101,7 +101,7 @@ export default function ProjectRoom({ defaultTab, standalone }) {
     'index.js': {
       name: 'index.js',
       path: 'index.js',
-      content: `// Welcome to Trinetra Collaborative Coding Board!
+      content: `// Welcome to Anonhub Collaborative Coding Board!
 console.log("🚀 Code executing in local high-speed runtime!");
 
 function calculateStats(numbers) {
@@ -1487,7 +1487,7 @@ console.log("Stats result:", calculateStats(scores));
         setPolls(list);
         addTimelineEvent('📊 Poll status updated');
         playNotificationSound();
-        triggerWebNotification('Trinetra Polls', 'A workspace poll was updated or created.');
+        triggerWebNotification('Anonhub Polls', 'A workspace poll was updated or created.');
       } catch (err) {
         console.error('Failed to parse polls:', err);
       }
@@ -4752,7 +4752,7 @@ console.log("Stats result:", calculateStats(scores));
                     ) : (
                       <div className="empty-editor-placeholder">
                         <div className="placeholder-content">
-                          <h3>Trinetra Collaborative IDE</h3>
+                          <h3>Anonhub Collaborative IDE</h3>
                           <p>Select or create a file from the explorer sidebar to begin editing.</p>
                           <div className="shortcut-guide">
                             <div><span>Ctrl + Shift + P</span> Command Palette</div>

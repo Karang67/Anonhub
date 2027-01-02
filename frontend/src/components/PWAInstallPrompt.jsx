@@ -81,7 +81,7 @@ export default function PWAInstallPrompt({ variant = 'navbar' }) {
             <Smartphone size={20} />
           </div>
           <div className="flex flex-col gap-0.5">
-            <strong className="text-[0.88rem] text-foreground">Install Trinetra App</strong>
+            <strong className="text-[0.88rem] text-foreground">Install Anonhub App</strong>
             <span className="text-[0.76rem] text-muted">Fast offline access, video calls &amp; instant desktop/mobile workspace</span>
           </div>
         </div>
@@ -109,7 +109,7 @@ export default function PWAInstallPrompt({ variant = 'navbar' }) {
       <button
         onClick={handleInstallClick}
         className="inline-flex cursor-pointer items-center gap-1.5 rounded-[20px] border-none bg-[linear-gradient(135deg,#10b981_0%,#059669_100%)] px-3 py-1.5 text-[0.78rem] font-bold whitespace-nowrap text-white shadow-[0_4px_12px_rgba(16,185,129,0.25)] transition-all hover:-translate-y-px hover:shadow-[0_6px_16px_rgba(16,185,129,0.35)] hover:brightness-108"
-        title="Install Trinetra PWA Desktop/Mobile App"
+        title="Install Anonhub PWA Desktop/Mobile App"
       >
         <Download size={14} />
         <span>Install App</span>
@@ -130,8 +130,8 @@ export default function PWAInstallPrompt({ variant = 'navbar' }) {
             >
               <X size={16} />
             </button>
-            <h3 className="mt-0 mb-2.5 text-[1.1rem] font-bold">Install Trinetra on iOS</h3>
-            <p className="mb-3 text-[0.85rem] text-muted">To install Trinetra as an app on your iPhone or iPad:</p>
+            <h3 className="mt-0 mb-2.5 text-[1.1rem] font-bold">Install Anonhub on iOS</h3>
+            <p className="mb-3 text-[0.85rem] text-muted">To install Anonhub as an app on your iPhone or iPad:</p>
             <ol className="mb-5 flex list-decimal flex-col gap-2 pl-5 text-[0.85rem]">
               <li>Tap the <strong>Share</strong> icon in Safari's bottom toolbar.</li>
               <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>

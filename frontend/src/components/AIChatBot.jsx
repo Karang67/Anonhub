@@ -28,7 +28,7 @@ export default function AIChatBot() {
   const [messages, setMessages] = useState([
     {
       role: 'model',
-      text: "Hi! I'm your **Trinetra AI Copilot**. I can help you write code, debug layout issues, draft document templates, or brainstorm project ideas. How can I help you today?"
+      text: "Hi! I'm your **Anonhub AI Copilot**. I can help you write code, debug layout issues, draft document templates, or brainstorm project ideas. How can I help you today?"
     }
   ]);
   const [inputValue, setInputValue] = useState('');
@@ -171,7 +171,7 @@ export default function AIChatBot() {
       const data = await response.json();
       if (response.ok) {
         const reply = data.response || 'No response received.';
-        setIsMockMode(reply.includes('[Trinetra AI Assistant - Mock Mode]') || reply.includes('[AnonHub AI Assistant - Mock Mode]'));
+        setIsMockMode(reply.includes('[Anonhub AI Assistant - Mock Mode]') || reply.includes('[AnonHub AI Assistant - Mock Mode]'));
         setMessages((prev) => [...prev, { role: 'model', text: reply }]);
       } else {
         setMessages((prev) => [...prev, { role: 'model', text: `**Error:** ${data.error || 'Failed to generate response.'}` }]);

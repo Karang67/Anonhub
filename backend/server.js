@@ -266,7 +266,7 @@ async function startServer() {
         }
 
         server.listen(PORT, () => {
-            log('info', `🚀 Trinetra server running on http://localhost:${PORT} [${process.env.NODE_ENV || 'development'}]`);
+            log('info', `🚀 Anonhub server running on http://localhost:${PORT} [${process.env.NODE_ENV || 'development'}]`);
 
             // Keep-alive self-ping for Render free tier (auto-uses RENDER_EXTERNAL_URL provided by Render)
             const keepAliveBase = (process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');

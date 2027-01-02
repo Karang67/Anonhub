@@ -1,6 +1,6 @@
 /**
  * @file Home.jsx
- * @description Landing Page gateway of the Trinetra collaboration platform.
+ * @description Landing Page gateway of the Anonhub collaboration platform.
  * Minimalistic glassmorphic UI built with Tailwind CSS v4.
  */
 
@@ -538,7 +538,7 @@ export default function Home() {
               </span>
             </div>
             <div className="mb-4 text-sm leading-relaxed text-muted">
-              {tourStep === 0 && <p className="m-0">Welcome to <strong className="text-foreground">Trinetra</strong>! Secure, password-protected real-time collaboration with complete privacy.</p>}
+              {tourStep === 0 && <p className="m-0">Welcome to <strong className="text-foreground">Anonhub</strong>! Secure, password-protected real-time collaboration with complete privacy.</p>}
               {tourStep === 1 && <p className="m-0">Use the <strong className="text-foreground">Chat Room</strong> card to create instant anonymous messaging rooms.</p>}
               {tourStep === 2 && <p className="m-0">Use the <strong className="text-foreground">Project Room</strong> card for whiteboards, docs, code, and shared files.</p>}
               {tourStep === 3 && <p className="m-0">Click the floating <strong className="text-foreground">AI Copilot</strong> button in the corner for coding or drafting help.</p>}

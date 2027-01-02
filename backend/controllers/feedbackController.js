@@ -52,7 +52,7 @@ async function sendFeedbackEmail(mailOpts, fbDetails = {}) {
         const payload = {
             access_key: WEB3FORMS_ACCESS_KEY,
             subject: mailOpts.subject || 'New Feedback Received',
-            from_name: 'Trinetra Feedback',
+            from_name: 'Anonhub Feedback',
             name: fbDetails.name || 'Anonymous User',
             email: fbDetails.email || 'no-reply@trinetra.app',
             rating: fbDetails.rating ? `${fbDetails.rating} / 5` : 'N/A',
@@ -60,7 +60,7 @@ async function sendFeedbackEmail(mailOpts, fbDetails = {}) {
         };
         const response = await fetch('https://api.web3forms.com/submit', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'Trinetra-App/1.0' },
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'Anonhub-App/1.0' },
             body: JSON.stringify(payload)
         });
         const text = await response.text();

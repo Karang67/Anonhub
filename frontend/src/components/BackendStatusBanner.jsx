@@ -66,7 +66,7 @@ export default function BackendStatusBanner() {
         <span className="leading-[1.4]">
           {status === 'waking' ? (
             <>
-              <strong>Connecting to Trinetra server...</strong> Waking up backend service, please wait a moment.
+              <strong>Connecting to Anonhub server...</strong> Waking up backend service, please wait a moment.
             </>
           ) : (
             <>

@@ -40,7 +40,7 @@ const NAV_ITEMS = [
     label: 'Info',
     icon: <Info size={14} />,
     children: [
-      { label: 'About', to: '/about', icon: <Info size={14} />, desc: 'About Trinetra' },
+      { label: 'About', to: '/about', icon: <Info size={14} />, desc: 'About Anonhub' },
       { label: 'Help', to: '/help', icon: <HelpCircle size={14} />, desc: 'FAQ & documentation' },
       { label: 'Guide', to: '/guide', icon: <Book size={14} />, desc: 'Complete user guide' },
       { label: 'Download App', to: '/download', icon: <Download size={14} />, desc: 'Get the Android APK', feature: 'download' },
@@ -209,7 +209,7 @@ export default function Navbar() {
         {/* Brand */}
         <Link to="/" className="flex shrink-0 items-center gap-2 no-underline">
           <h1 className="m-0 bg-gradient-to-br from-white to-slate-400 bg-clip-text text-xl font-extrabold tracking-tight text-transparent md:text-2xl">
-            Trinetra
+            Anonhub
           </h1>
           <span className="hidden rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase sm:inline-block">
             2.O

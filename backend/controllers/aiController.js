@@ -46,7 +46,7 @@ async function aiChat(req, res) {
             res.json({ response: response.text() });
         } else {
             log('info', '[AI CHAT MOCK] Replying to query.');
-            const mockText = `🤖 **[Trinetra AI Assistant - Mock Mode]**\n\nI am currently running in mock mode because no \`GEMINI_API_KEY\` was found.\n\nTo activate full capabilities, set the \`GEMINI_API_KEY\` environment variable and restart the server.\n\n*Mocking response to: "${message}"*`;
+            const mockText = `🤖 **[Anonhub AI Assistant - Mock Mode]**\n\nI am currently running in mock mode because no \`GEMINI_API_KEY\` was found.\n\nTo activate full capabilities, set the \`GEMINI_API_KEY\` environment variable and restart the server.\n\n*Mocking response to: "${message}"*`;
             res.json({ response: mockText });
         }
     } catch (err) {
