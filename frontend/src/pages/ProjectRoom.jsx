@@ -27,6 +27,7 @@ import VersionHistoryPanel from '../components/VersionHistoryPanel';
 import WebRTCCallWidget from '../components/WebRTCCallWidget';
 import WhiteboardCanvas from '../components/whiteboard/WhiteboardCanvas';
 import StackBlitzSandbox from '../components/StackBlitzSandbox';
+import { useCodingYjs } from '../hooks/useCodingYjs';
 
 /**
  * ProjectRoom Component
@@ -831,6 +832,69 @@ console.log("Stats result:", calculateStats(scores));
   const docTimeoutRef = useRef(null);
   const codeTimeoutRef = useRef(null);
 
+  // Authoritative refs to eliminate stale closures inside Socket.IO / Monaco callbacks (C-02R)
+  const MAX_CODE_PAYLOAD_LEN = 50000;
+  const filesRef = useRef(files);
+  const activeFilePathRef = useRef(activeFilePath);
+  const usernameRef = useRef(username);
+  const myPresenceColorRef = useRef('#3b82f6');
+  const monacoDisposablesRef = useRef([]);
+
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+
+  useEffect(() => {
+    activeFilePathRef.current = activeFilePath;
+  }, [activeFilePath]);
+
+  useEffect(() => {
+    usernameRef.current = username;
+  }, [username]);
+
+  // Dispose Monaco listeners and pending code autosave timer on unmount
+  useEffect(() => {
+    return () => {
+      if (codeTimeoutRef.current) {
+        clearTimeout(codeTimeoutRef.current);
+        codeTimeoutRef.current = null;
+      }
+      monacoDisposablesRef.current.forEach((d) => {
+        try { d?.dispose?.(); } catch (_) {}
+      });
+      monacoDisposablesRef.current = [];
+    };
+  }, []);
+
+  // C-04-3 / C-04-4: Real-time Yjs collaborative text sync & Awareness bound to Monaco Editor
+  const { yjsSynced, presenceUsers: codingPresenceUsers, bindActiveEditor: bindActiveYjsEditor } = useCodingYjs({
+    socket: socketRef.current,
+    projectName,
+    activeFilePath,
+    editorRef: monacoRef,
+    enabled: activeTab === 'code' && !showOverlay,
+    canWrite: isOwner || projectPermissions.allowCodeWrite !== false,
+    onStatusChange: (status) => {
+      if (status === 'Saved') {
+        setSaveStatus('Saved');
+        setLastSavedTime(new Date().toLocaleTimeString());
+      } else if (status === 'Synced') {
+        setSaveStatus('Synced');
+      }
+    },
+    onError: (err) => {
+      if (err?.message) {
+        addToast(err.message, 'error');
+      }
+    }
+  });
+
+  // C43-02a: Ref tracking active Yjs sync so legacy `code content` never overwrites MonacoBinding
+  const yjsActiveRef = useRef(false);
+  useEffect(() => {
+    yjsActiveRef.current = Boolean(yjsSynced);
+  }, [yjsSynced]);
+
   // Sync the execution handler reference on state changes to bypass Monaco closure scopes
   useEffect(() => {
     handleRunCodeRef.current = handleRunCode;
@@ -1163,8 +1227,8 @@ console.log("Stats result:", calculateStats(scores));
 
     socket.on('project permissions', (perms) => {
       setProjectPermissions({
-        allowDraw:      perms.allowDraw !== false,
-        allowDocWrite:  perms.allowDocWrite !== false,
+        allowDraw: perms.allowDraw !== false,
+        allowDocWrite: perms.allowDocWrite !== false,
         allowCodeWrite: perms.allowCodeWrite !== false
       });
     });
@@ -1253,14 +1317,17 @@ console.log("Stats result:", calculateStats(scores));
     socket.on('code content', (data) => {
       if (!data) return;
       isRemoteCodeChangeRef.current = true;
+      const currentActivePath = activeFilePathRef.current;
       try {
         const parsed = JSON.parse(data.code);
-        if (parsed && parsed.files) {
+        if (parsed && parsed.files && typeof parsed.files === 'object' && !Array.isArray(parsed.files)) {
           setFiles(prev => {
             const nextFiles = { ...parsed.files };
-            const activeFile = nextFiles[activeFilePath];
-            if (activeFile && activeFile.content !== (prev[activeFilePath]?.content || '')) {
-              if (monacoRef.current) {
+            filesRef.current = nextFiles;
+            const activeFile = nextFiles[currentActivePath];
+            if (activeFile && activeFile.content !== (prev[currentActivePath]?.content || '')) {
+              // C43-02a: Never overwrite active Yjs-bound Monaco model from legacy `code content`
+              if (monacoRef.current && !yjsActiveRef.current) {
                 const editor = monacoRef.current;
                 const pos = editor.getPosition();
                 const sel = editor.getSelections();
@@ -1281,9 +1348,11 @@ console.log("Stats result:", calculateStats(scores));
               language: data.language || 'javascript'
             }
           };
+          filesRef.current = newFiles;
+          activeFilePathRef.current = legacyFile;
           setFiles(newFiles);
           setActiveFilePath(legacyFile);
-          if (monacoRef.current && monacoRef.current.getValue() !== data.code) {
+          if (monacoRef.current && !yjsActiveRef.current && monacoRef.current.getValue() !== data.code) {
             monacoRef.current.setValue(data.code);
           }
         }
@@ -1297,9 +1366,11 @@ console.log("Stats result:", calculateStats(scores));
             language: data.language || 'javascript'
           }
         };
+        filesRef.current = newFiles;
+        activeFilePathRef.current = legacyFile;
         setFiles(newFiles);
         setActiveFilePath(legacyFile);
-        if (monacoRef.current && monacoRef.current.getValue() !== data.code) {
+        if (monacoRef.current && !yjsActiveRef.current && monacoRef.current.getValue() !== data.code) {
           monacoRef.current.setValue(data.code);
         }
       }
@@ -1457,12 +1528,12 @@ console.log("Stats result:", calculateStats(scores));
         if (tinymceRef.current) {
           socketRef.current.emit('project update', { projectName, content: tinymceRef.current.getContent() });
         }
-        if (monacoRef.current) {
-          socketRef.current.emit('code update', {
-            projectName,
-            code: monacoRef.current.getValue(),
-            language: codeLanguage
-          });
+        // Cancel any pending debounced code save; do NOT emit a raw or full-project
+        // legacy snapshot on unmount so we never overwrite newer normalized ProjectFile
+        // records from concurrent collaborators (C-02R / C-03 compatibility).
+        if (codeTimeoutRef.current) {
+          clearTimeout(codeTimeoutRef.current);
+          codeTimeoutRef.current = null;
         }
         if (fabricCanvasRef.current) {
           const json = JSON.stringify(fabricCanvasRef.current.toJSON(['selectable']));
@@ -1567,7 +1638,7 @@ console.log("Stats result:", calculateStats(scores));
             isRemoteCanvasChangeRef.current = false;
           }).catch(() => { isRemoteCanvasChangeRef.current = false; });
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     // Apply active width & color properties to brush config
@@ -2346,6 +2417,7 @@ console.log("Stats result:", calculateStats(scores));
 
   const presenceColors = ['#ef4444', '#f97316', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', '#ec4899'];
   const myPresenceColor = presenceColors[Math.abs((username || 'anon').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)) % presenceColors.length];
+  myPresenceColorRef.current = myPresenceColor;
 
   const defineMonacoThemes = (monaco) => {
     monaco.editor.defineTheme('dracula', {
@@ -2404,6 +2476,7 @@ console.log("Stats result:", calculateStats(scores));
   const handleEditorDidMount = (editor, monaco) => {
     monacoRef.current = editor;
     defineMonacoThemes(monaco);
+    try { bindActiveYjsEditor?.(); } catch (_) {}
 
     // Command Palette shortcut
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyP, () => {
@@ -2429,6 +2502,12 @@ console.log("Stats result:", calculateStats(scores));
       addToast('Code Review Mode toggled!', 'info');
     });
 
+    // Dispose any prior Monaco listeners before re-attaching (prevents duplicates on remount)
+    monacoDisposablesRef.current.forEach((d) => {
+      try { d?.dispose?.(); } catch (_) {}
+    });
+    monacoDisposablesRef.current = [];
+
     // Monitor file markers / diagnostics
     const updateMarkers = () => {
       const model = editor.getModel();
@@ -2437,34 +2516,36 @@ console.log("Stats result:", calculateStats(scores));
         setEditorMarkers(markers);
       }
     };
-    editor.onDidChangeModelContent(updateMarkers);
-    editor.onDidChangeModel(updateMarkers);
-
-    // Sync cursor presence
-    editor.onDidChangeCursorPosition((e) => {
-      if (socketRef.current && activeFilePath) {
-        socketRef.current.emit('cursor position', {
-          projectName,
-          path: activeFilePath,
-          position: e.position,
-          username,
-          color: myPresenceColor
-        });
-      }
-    });
-
-    // Sync selection presence
-    editor.onDidChangeCursorSelection((e) => {
-      if (socketRef.current && activeFilePath) {
-        socketRef.current.emit('cursor selection', {
-          projectName,
-          path: activeFilePath,
-          selection: e.selection,
-          username,
-          color: myPresenceColor
-        });
-      }
-    });
+    monacoDisposablesRef.current.push(
+      editor.onDidChangeModelContent(updateMarkers),
+      editor.onDidChangeModel(updateMarkers),
+      // Sync cursor presence using live refs (avoids stale mount-time closures)
+      editor.onDidChangeCursorPosition((e) => {
+        const currentPath = activeFilePathRef.current;
+        if (socketRef.current && currentPath) {
+          socketRef.current.emit('cursor position', {
+            projectName,
+            path: currentPath,
+            position: e.position,
+            username: usernameRef.current,
+            color: myPresenceColorRef.current
+          });
+        }
+      }),
+      // Sync selection presence using live refs (avoids stale mount-time closures)
+      editor.onDidChangeCursorSelection((e) => {
+        const currentPath = activeFilePathRef.current;
+        if (socketRef.current && currentPath) {
+          socketRef.current.emit('cursor selection', {
+            projectName,
+            path: currentPath,
+            selection: e.selection,
+            username: usernameRef.current,
+            color: myPresenceColorRef.current
+          });
+        }
+      })
+    );
   };
 
   // Trigger Monaco layout whenever switching to the code tab or resizing window
@@ -2473,7 +2554,7 @@ console.log("Stats result:", calculateStats(scores));
       const timer = setTimeout(() => {
         try {
           monacoRef.current.layout();
-        } catch (_) {}
+        } catch (_) { }
       }, 60);
       return () => clearTimeout(timer);
     }
@@ -2484,7 +2565,7 @@ console.log("Stats result:", calculateStats(scores));
       if (monacoRef.current) {
         try {
           monacoRef.current.layout();
-        } catch (_) {}
+        } catch (_) { }
       }
     };
     window.addEventListener('resize', handleResize);
@@ -2493,11 +2574,17 @@ console.log("Stats result:", calculateStats(scores));
 
   const triggerCodeUpdate = (updatedFiles) => {
     if (isRemoteCodeChangeRef.current || !socketRef.current) return;
+    filesRef.current = updatedFiles;
     setSaveStatus('Saving...');
     if (codeTimeoutRef.current) clearTimeout(codeTimeoutRef.current);
     codeTimeoutRef.current = setTimeout(() => {
-      const serialized = JSON.stringify({ files: updatedFiles });
-      socketRef.current.emit('code update', {
+      const serialized = JSON.stringify({ files: filesRef.current });
+      if (serialized.length > MAX_CODE_PAYLOAD_LEN) {
+        setSaveStatus('Too Large');
+        addToast(`Workspace exceeds ${MAX_CODE_PAYLOAD_LEN} characters. Changes were not saved to prevent corruption.`, 'error');
+        return;
+      }
+      socketRef.current?.emit('code update', {
         projectName,
         code: serialized,
         language: 'json'
@@ -2523,7 +2610,12 @@ console.log("Stats result:", calculateStats(scores));
           content: value || ''
         }
       };
-      triggerCodeUpdate(updated);
+      // When Yjs collaboration is active, binary CRDT deltas are the primary sync path
+      if (!yjsSynced) {
+        triggerCodeUpdate(updated);
+      } else {
+        filesRef.current = updated;
+      }
       return updated;
     });
   };
@@ -3570,101 +3662,101 @@ console.log("Stats result:", calculateStats(scores));
 
           {/* Nav Tabs (hidden in standalone /code or /document mode so it stays a focused board) */}
           {!standaloneMode && (
-          <div className="subbar-nav-tabs">
-            {isFeatureVisible('project.sketch_board') && (
+            <div className="subbar-nav-tabs">
+              {isFeatureVisible('project.sketch_board') && (
+                <button
+                  className={`subbar-tab ${activeTab === 'sketch' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('sketch');
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+                  }}
+                >
+                  <Palette size={15} />
+                  <span>Sketch Board</span>
+                </button>
+              )}
+              {isFeatureVisible('project.document_board') && (
+                <button
+                  className={`subbar-tab ${activeTab === 'document' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('document');
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+                  }}
+                >
+                  <FileText size={15} />
+                  <span>Document Board</span>
+                </button>
+              )}
+              {isFeatureVisible('project.code_editor') && (
+                <button
+                  className={`subbar-tab ${activeTab === 'code' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('code');
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+                  }}
+                >
+                  <Code2 size={15} />
+                  <span>Coding Board</span>
+                </button>
+              )}
               <button
-                className={`subbar-tab ${activeTab === 'sketch' ? 'active' : ''}`}
+                className={`subbar-tab ${activeTab === 'sandbox' ? 'active' : ''}`}
                 onClick={() => {
-                  setActiveTab('sketch');
+                  setActiveTab('sandbox');
+                  setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+                }}
+                title="Browser Sandbox (StackBlitz WebContainers)"
+              >
+                <Monitor size={15} />
+                <span>Browser Sandbox</span>
+              </button>
+              {isFeatureVisible('project.smart_notes') && (
+                <button
+                  className={`subbar-tab ${activeTab === 'notes' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('notes');
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+                  }}
+                >
+                  <FileText size={15} />
+                  <span>Smart Notes</span>
+                </button>
+              )}
+              {isFeatureVisible('project.polls') && (
+                <button
+                  className={`subbar-tab ${activeTab === 'polls' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('polls');
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+                  }}
+                >
+                  <BarChart3 size={15} />
+                  <span>Polls</span>
+                </button>
+              )}
+              {isFeatureVisible('project.snippets') && (
+                <button
+                  className={`subbar-tab ${activeTab === 'snippets' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('snippets');
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+                  }}
+                >
+                  <Save size={15} />
+                  <span>Snippets</span>
+                </button>
+              )}
+              <button
+                className={`subbar-tab ${activeTab === 'timeline' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('timeline');
                   setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
                 }}
               >
-                <Palette size={15} />
-                <span>Sketch Board</span>
+                <Clock size={15} />
+                <span>Timeline</span>
               </button>
-            )}
-            {isFeatureVisible('project.document_board') && (
-              <button
-                className={`subbar-tab ${activeTab === 'document' ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveTab('document');
-                  setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-                }}
-              >
-                <FileText size={15} />
-                <span>Document Board</span>
-              </button>
-            )}
-            {isFeatureVisible('project.code_editor') && (
-              <button
-                className={`subbar-tab ${activeTab === 'code' ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveTab('code');
-                  setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-                }}
-              >
-                <Code2 size={15} />
-                <span>Coding Board</span>
-              </button>
-            )}
-            <button
-              className={`subbar-tab ${activeTab === 'sandbox' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('sandbox');
-                setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-              }}
-              title="Browser Sandbox (StackBlitz WebContainers)"
-            >
-              <Monitor size={15} />
-              <span>Browser Sandbox</span>
-            </button>
-            {isFeatureVisible('project.smart_notes') && (
-              <button
-                className={`subbar-tab ${activeTab === 'notes' ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveTab('notes');
-                  setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-                }}
-              >
-                <FileText size={15} />
-                <span>Smart Notes</span>
-              </button>
-            )}
-            {isFeatureVisible('project.polls') && (
-              <button
-                className={`subbar-tab ${activeTab === 'polls' ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveTab('polls');
-                  setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-                }}
-              >
-                <BarChart3 size={15} />
-                <span>Polls</span>
-              </button>
-            )}
-            {isFeatureVisible('project.snippets') && (
-              <button
-                className={`subbar-tab ${activeTab === 'snippets' ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveTab('snippets');
-                  setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-                }}
-              >
-                <Save size={15} />
-                <span>Snippets</span>
-              </button>
-            )}
-            <button
-              className={`subbar-tab ${activeTab === 'timeline' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('timeline');
-                setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-              }}
-            >
-              <Clock size={15} />
-              <span>Timeline</span>
-            </button>
-          </div>
+            </div>
           )}
         </div>
       )}
@@ -3724,7 +3816,7 @@ console.log("Stats result:", calculateStats(scores));
                   className="share-copy-btn"
                   onClick={() => {
                     const sharePath = standaloneMode ? (activeTab === 'code' ? 'code' : (activeTab === 'document' ? 'document' : 'projects')) : 'projects';
-                    navigator.clipboard?.writeText(`${window.location.origin}/${sharePath}/${encodeURIComponent(projectName)}`).catch(() => {});
+                    navigator.clipboard?.writeText(`${window.location.origin}/${sharePath}/${encodeURIComponent(projectName)}`).catch(() => { });
                   }}
                 >
                   <Copy size={14} /> Copy
@@ -4029,25 +4121,25 @@ console.log("Stats result:", calculateStats(scores));
                                 <Download size={14} />
                                 <span className="attachment-btn-text">Download</span>
                               </a>
-                            {(isOwner || file.uploader === username) && (
-                              <button
-                                onClick={() => setDeleteConfirmFile(file)}
-                                className="attachment-action-btn delete-btn"
-                                title="Delete File"
-                              >
-                                <Trash2 size={14} />
-                                <span className="attachment-btn-text">Delete</span>
-                              </button>
-                            )}
+                              {(isOwner || file.uploader === username) && (
+                                <button
+                                  onClick={() => setDeleteConfirmFile(file)}
+                                  className="attachment-action-btn delete-btn"
+                                  title="Delete File"
+                                >
+                                  <Trash2 size={14} />
+                                  <span className="attachment-btn-text">Delete</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* 3. Coding Board (Monaco) Pane */}
             <div id="pane-code" className={`workspace-pane ${activeTab === 'code' ? 'active' : ''} upgraded-ide-pane`}>
@@ -4593,6 +4685,45 @@ console.log("Stats result:", calculateStats(scores));
 
                   {/* Monaco Editor Pane */}
                   <div className="ide-monaco-wrapper" style={{ position: 'relative', overflow: 'hidden' }}>
+                    {(codingPresenceUsers.length > 0 || (!isOwner && projectPermissions.allowCodeWrite === false)) && (
+                      <div
+                        data-testid="coding-presence-strip"
+                        style={{
+                          position: 'absolute', top: 6, right: 16, zIndex: 15,
+                          display: 'flex', alignItems: 'center', gap: 6,
+                          pointerEvents: 'none', flexWrap: 'wrap', justifyContent: 'flex-end'
+                        }}
+                      >
+                        {!isOwner && projectPermissions.allowCodeWrite === false && (
+                          <span
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 4,
+                              padding: '2px 8px', borderRadius: 999,
+                              fontSize: 11, fontWeight: 600,
+                              color: '#fde68a', background: 'rgba(120, 53, 15, 0.85)',
+                              border: '1px solid rgba(245, 158, 11, 0.6)'
+                            }}
+                          >
+                            Read-only
+                          </span>
+                        )}
+                        {codingPresenceUsers.map((u) => (
+                          <span
+                            key={u.socketId}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 5,
+                              padding: '2px 8px', borderRadius: 999,
+                              fontSize: 11, fontWeight: 600,
+                              color: '#f8fafc', background: 'rgba(15, 23, 42, 0.85)',
+                              border: `1px solid ${u.color || '#3b82f6'}`
+                            }}
+                          >
+                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: u.color || '#3b82f6' }} />
+                            <span>{u.username}{u.isSelf ? ' (You)' : ''}{u.typing ? ' • typing' : ''}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {activeFilePath && files[activeFilePath] ? (
                       <Editor
                         height="100%"
@@ -5533,7 +5664,7 @@ console.log("Stats result:", calculateStats(scores));
             </form>
           </div>
         </aside>
-    </main>
+      </main>
 
       {deleteConfirmFile && (
         <div className="custom-confirm-overlay" style={{
@@ -5869,20 +6000,20 @@ function ProjectChatImageMessage({ fullUrl, filename }) {
 
   if (hasError) {
     return (
-      <a 
-        href={fullUrl} 
-        download={filename} 
-        target="_blank" 
-        rel="noopener noreferrer" 
-        style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '8px', 
-          background: 'rgba(0,0,0,0.18)', 
-          padding: '6px 10px', 
-          borderRadius: '8px', 
-          marginTop: '4px', 
-          textDecoration: 'none', 
+      <a
+        href={fullUrl}
+        download={filename}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          background: 'rgba(0,0,0,0.18)',
+          padding: '6px 10px',
+          borderRadius: '8px',
+          marginTop: '4px',
+          textDecoration: 'none',
           color: 'inherit',
           border: '1px solid rgba(255,255,255,0.1)'
         }}
@@ -5899,17 +6030,17 @@ function ProjectChatImageMessage({ fullUrl, filename }) {
 
   return (
     <div style={{ position: 'relative', marginTop: '4px' }}>
-      <img 
-        src={fullUrl} 
-        alt={filename} 
-        style={{ maxWidth: '100%', maxHeight: '160px', borderRadius: '6px', cursor: 'pointer', display: 'block', objectFit: 'cover' }} 
+      <img
+        src={fullUrl}
+        alt={filename}
+        style={{ maxWidth: '100%', maxHeight: '160px', borderRadius: '6px', cursor: 'pointer', display: 'block', objectFit: 'cover' }}
         onClick={() => window.open(fullUrl, '_blank')}
         onError={() => setHasError(true)}
         loading="lazy"
       />
-      <a 
-        href={fullUrl} 
-        download={filename} 
+      <a
+        href={fullUrl}
+        download={filename}
         title={`Download ${filename}`}
         style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(0,0,0,0.6)', borderRadius: '4px', padding: '3px', color: '#fff', display: 'flex' }}
       >
@@ -5945,7 +6076,7 @@ function ProjectChatMessageContent({ text }) {
     try {
       const urlObj = new URL(fullUrl, window.location.origin);
       filename = urlObj.searchParams.get('name') || 'image';
-    } catch(e) {}
+    } catch (e) { }
     return <ProjectChatImageMessage fullUrl={fullUrl} filename={filename} />;
   }
 
@@ -5958,22 +6089,22 @@ function ProjectChatMessageContent({ text }) {
       filename = urlObj.searchParams.get('name') || urlObj.pathname.split('/').pop() || 'Attachment';
       const rawType = urlObj.searchParams.get('type') || '';
       fileType = rawType ? rawType.split('/').pop() : (filename.split('.').pop() || 'FILE');
-    } catch(e) {}
+    } catch (e) { }
     return (
-      <a 
-        href={fullUrl} 
-        download={filename} 
-        target="_blank" 
-        rel="noopener noreferrer" 
-        style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '8px', 
-          background: 'rgba(0,0,0,0.18)', 
-          padding: '6px 10px', 
-          borderRadius: '8px', 
-          marginTop: '4px', 
-          textDecoration: 'none', 
+      <a
+        href={fullUrl}
+        download={filename}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          background: 'rgba(0,0,0,0.18)',
+          padding: '6px 10px',
+          borderRadius: '8px',
+          marginTop: '4px',
+          textDecoration: 'none',
           color: 'inherit',
           border: '1px solid rgba(255,255,255,0.1)'
         }}

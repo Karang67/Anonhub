@@ -17,7 +17,7 @@
  */
 
 const { exec } = require('child_process');
-const fs   = require('fs');
+const fs = require('fs');
 const path = require('path');
 
 // Target directory for temporary source code files
@@ -35,9 +35,9 @@ if (fs.existsSync(TEMP_DIR)) {
 
 // ─── Security Constants (env-configurable) ────────────────────────────────────
 
-const MAX_CODE_LENGTH    = parseInt(process.env.MAX_CODE_LEN          || '50000', 10);
-const EXEC_TIMEOUT_MS    = parseInt(process.env.CODE_EXECUTION_TIMEOUT_MS || '5000',  10);
-const MAX_OUTPUT_BYTES   = parseInt(process.env.CODE_MAX_OUTPUT_KB    || '512',   10) * 1024;
+const MAX_CODE_LENGTH = parseInt(process.env.MAX_CODE_LEN || '50000', 10);
+const EXEC_TIMEOUT_MS = parseInt(process.env.CODE_EXECUTION_TIMEOUT_MS || '5000', 10);
+const MAX_OUTPUT_BYTES = parseInt(process.env.CODE_MAX_OUTPUT_KB || '512', 10) * 1024;
 const MAX_CONCURRENT_JOBS = 5;
 let activeJobs = 0;
 
@@ -50,13 +50,13 @@ const SUPPORTED_LANGUAGES = new Set([
 // NEVER pass process.env directly — it contains .env secrets (DB URI, API keys, etc.)
 
 const SAFE_ENV = Object.freeze({
-    PATH:        process.env.PATH || process.env.Path || '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
-    Path:        process.env.PATH || process.env.Path || '',
-    HOME:        process.env.USERPROFILE || process.env.HOME || '/tmp',
-    TMPDIR:      TEMP_DIR,
-    LANG:        'en_US.UTF-8',
-    LC_ALL:      'en_US.UTF-8',
-    JAVA_HOME:   process.env.JAVA_HOME || '',
+    PATH: process.env.PATH || process.env.Path || '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+    Path: process.env.PATH || process.env.Path || '',
+    HOME: process.env.USERPROFILE || process.env.HOME || '/tmp',
+    TMPDIR: TEMP_DIR,
+    LANG: 'en_US.UTF-8',
+    LC_ALL: 'en_US.UTF-8',
+    JAVA_HOME: process.env.JAVA_HOME || '',
     PYTHON_PATH: process.env.PYTHON_PATH || '',
 });
 
@@ -64,51 +64,51 @@ const SAFE_ENV = Object.freeze({
 
 const DANGEROUS_PATTERNS = [
     // Infinite loops
-    { pattern: /while\s*\(\s*(true|1)\s*\)/i,           msg: 'Infinite loop detected: while(true)' },
-    { pattern: /for\s*\(\s*;;\s*\)/,                    msg: 'Infinite loop detected: for(;;)' },
+    { pattern: /while\s*\(\s*(true|1)\s*\)/i, msg: 'Infinite loop detected: while(true)' },
+    { pattern: /for\s*\(\s*;;\s*\)/, msg: 'Infinite loop detected: for(;;)' },
     // Process/shell spawning & execution
     { pattern: /require\s*\(\s*['"]child_process['"]\s*\)/, msg: 'Access to child_process module is not allowed.' },
-    { pattern: /\bspawn\s*\(/,                           msg: 'Process spawning is not allowed.' },
-    { pattern: /\bfork\s*\(/,                            msg: 'Process forking is not allowed.' },
-    { pattern: /\bexecSync\s*\(/,                        msg: 'Shell command execution is not allowed.' },
-    { pattern: /\bexecFileSync\s*\(/,                    msg: 'Shell command execution is not allowed.' },
-    { pattern: /\bspawnSync\s*\(/,                       msg: 'Process spawning is not allowed.' },
-    { pattern: /\bexec\s*\(/,                            msg: 'Shell command execution is not allowed.' },
-    { pattern: /\bsystem\s*\(/,                          msg: 'System command execution is not allowed.' },
-    { pattern: /\bpopen\s*\(/,                           msg: 'Shell piping is not allowed.' },
-    { pattern: /\bWinExec\s*\(/i,                        msg: 'Windows execution API is not allowed.' },
-    { pattern: /\bCreateProcess\s*\(/i,                  msg: 'Process creation API is not allowed.' },
+    { pattern: /\bspawn\s*\(/, msg: 'Process spawning is not allowed.' },
+    { pattern: /\bfork\s*\(/, msg: 'Process forking is not allowed.' },
+    { pattern: /\bexecSync\s*\(/, msg: 'Shell command execution is not allowed.' },
+    { pattern: /\bexecFileSync\s*\(/, msg: 'Shell command execution is not allowed.' },
+    { pattern: /\bspawnSync\s*\(/, msg: 'Process spawning is not allowed.' },
+    { pattern: /\bexec\s*\(/, msg: 'Shell command execution is not allowed.' },
+    { pattern: /\bsystem\s*\(/, msg: 'System command execution is not allowed.' },
+    { pattern: /\bpopen\s*\(/, msg: 'Shell piping is not allowed.' },
+    { pattern: /\bWinExec\s*\(/i, msg: 'Windows execution API is not allowed.' },
+    { pattern: /\bCreateProcess\s*\(/i, msg: 'Process creation API is not allowed.' },
     // Filesystem & Path access
-    { pattern: /require\s*\(\s*['"]fs['"]\s*\)/,        msg: 'Filesystem access is not allowed.' },
-    { pattern: /require\s*\(\s*['"]path['"]\s*\)/,      msg: 'Path module access is not allowed.' },
-    { pattern: /\b__dirname\b/,                          msg: 'Access to __dirname is not allowed.' },
-    { pattern: /\b__filename\b/,                         msg: 'Access to __filename is not allowed.' },
-    { pattern: /\.\.[\/\\]/,                             msg: 'Parent directory traversal (..) is not allowed.' },
+    { pattern: /require\s*\(\s*['"]fs['"]\s*\)/, msg: 'Filesystem access is not allowed.' },
+    { pattern: /require\s*\(\s*['"]path['"]\s*\)/, msg: 'Path module access is not allowed.' },
+    { pattern: /\b__dirname\b/, msg: 'Access to __dirname is not allowed.' },
+    { pattern: /\b__filename\b/, msg: 'Access to __filename is not allowed.' },
+    { pattern: /\.\.[\/\\]/, msg: 'Parent directory traversal (..) is not allowed.' },
     // Dynamic execution & Reflection
-    { pattern: /\beval\s*\(/,                            msg: 'Dynamic eval() is not allowed.' },
-    { pattern: /\bFunction\s*\(/,                        msg: 'Dynamic Function() constructor is not allowed.' },
+    { pattern: /\beval\s*\(/, msg: 'Dynamic eval() is not allowed.' },
+    { pattern: /\bFunction\s*\(/, msg: 'Dynamic Function() constructor is not allowed.' },
     // Network access
-    { pattern: /require\s*\(\s*['"]net['"]\s*\)/,       msg: 'Network access is not allowed.' },
-    { pattern: /require\s*\(\s*['"]http['"]\s*\)/,      msg: 'Network access is not allowed.' },
-    { pattern: /require\s*\(\s*['"]https['"]\s*\)/,     msg: 'Network access is not allowed.' },
+    { pattern: /require\s*\(\s*['"]net['"]\s*\)/, msg: 'Network access is not allowed.' },
+    { pattern: /require\s*\(\s*['"]http['"]\s*\)/, msg: 'Network access is not allowed.' },
+    { pattern: /require\s*\(\s*['"]https['"]\s*\)/, msg: 'Network access is not allowed.' },
     // Environment & Secrets
-    { pattern: /process\.env/,                           msg: 'Access to process.env is not allowed.' },
-    { pattern: /\.env/,                                  msg: 'Access to .env files is not allowed.' },
+    { pattern: /process\.env/, msg: 'Access to process.env is not allowed.' },
+    { pattern: /\.env/, msg: 'Access to .env files is not allowed.' },
     // Python specific
     { pattern: /\bimport\s+(os|subprocess|sys|shutil|ctypes|socket)\b/, msg: 'System library imports are not allowed.' },
-    { pattern: /\bfrom\s+(os|subprocess|sys|shutil|ctypes|socket)\b/,  msg: 'System library imports are not allowed.' },
-    { pattern: /\bos\.(system|popen|spawn|exec)/,        msg: 'System command execution is not allowed.' },
-    { pattern: /\bopen\s*\(['"]/,                        msg: 'File I/O is not allowed.' },
-    { pattern: /\b(__import__|__builtins__)\b/,          msg: 'Internal interpreter access is not allowed.' },
+    { pattern: /\bfrom\s+(os|subprocess|sys|shutil|ctypes|socket)\b/, msg: 'System library imports are not allowed.' },
+    { pattern: /\bos\.(system|popen|spawn|exec)/, msg: 'System command execution is not allowed.' },
+    { pattern: /\bopen\s*\(['"]/, msg: 'File I/O is not allowed.' },
+    { pattern: /\b(__import__|__builtins__)\b/, msg: 'Internal interpreter access is not allowed.' },
     // C++ specific
-    { pattern: /#include\s*<fstream>/i,                  msg: 'File stream headers (<fstream>) are not allowed.' },
-    { pattern: /#include\s*<(cstdlib|stdlib\.h)>/i,      msg: 'Standard process execution headers are not allowed.' },
+    { pattern: /#include\s*<fstream>/i, msg: 'File stream headers (<fstream>) are not allowed.' },
+    { pattern: /#include\s*<(cstdlib|stdlib\.h)>/i, msg: 'Standard process execution headers are not allowed.' },
     { pattern: /#include\s*<(windows\.h|direct\.h|sys\/|unistd\.h)>/i, msg: 'OS-level headers are not allowed.' },
     // Java specific
-    { pattern: /\bRuntime\.getRuntime\b/,                msg: 'Java Runtime access is not allowed.' },
-    { pattern: /\bProcessBuilder\b/,                     msg: 'Java ProcessBuilder is not allowed.' },
-    { pattern: /\bjava\.(nio|io)\.file\b/,               msg: 'Java File I/O is not allowed.' },
-    { pattern: /\bjava\.lang\.reflect\b/,                msg: 'Java Reflection is not allowed.' },
+    { pattern: /\bRuntime\.getRuntime\b/, msg: 'Java Runtime access is not allowed.' },
+    { pattern: /\bProcessBuilder\b/, msg: 'Java ProcessBuilder is not allowed.' },
+    { pattern: /\bjava\.(nio|io)\.file\b/, msg: 'Java File I/O is not allowed.' },
+    { pattern: /\bjava\.lang\.reflect\b/, msg: 'Java Reflection is not allowed.' },
 ];
 
 /**
@@ -142,6 +142,14 @@ function safeUniqueId() {
  */
 function compileAndRun(code, language) {
     return new Promise((resolve) => {
+
+        // ── Production safety boundary (defense in depth, C-02R) ─────────────
+        if ((process.env.NODE_ENV || 'development').toLowerCase() === 'production') {
+            return resolve({
+                stdout: '', exitCode: 1, timeout: false,
+                stderr: 'Local host code execution is disabled in production. Configure an isolated Piston or Judge0 sandbox.',
+            });
+        }
 
         // ── Validate language ────────────────────────────────────────────────
         if (!SUPPORTED_LANGUAGES.has(language)) {
@@ -258,7 +266,7 @@ function compileAndRun(code, language) {
             const cleanFiles = () => {
                 activeJobs--;
                 filesToClean.forEach(f => {
-                    try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch (_) {}
+                    try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch (_) { }
                 });
             };
 

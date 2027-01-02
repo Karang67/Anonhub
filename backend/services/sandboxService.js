@@ -17,38 +17,62 @@ const PISTON_URL = (process.env.PISTON_URL || 'http://localhost:2000').replace(/
 const JUDGE0_URL = (process.env.JUDGE0_URL || 'http://localhost:2358').replace(/\/+$/, '');
 const PREFERRED_PROVIDER = (process.env.SANDBOX_PROVIDER || 'auto').toLowerCase(); // 'auto' | 'piston' | 'judge0' | 'local'
 const EXECUTION_TIMEOUT_MS = parseInt(process.env.CODE_EXECUTION_TIMEOUT_MS || '8000', 10);
+const IS_PROD = (process.env.NODE_ENV || 'development').toLowerCase() === 'production';
+const ALLOW_LOCAL_SANDBOX = String(process.env.ALLOW_LOCAL_SANDBOX || '').toLowerCase() === 'true';
+
+/**
+ * Local host child-process execution is NEVER permitted in production.
+ * Outside production, it requires explicit opt-in via ALLOW_LOCAL_SANDBOX=true
+ * or SANDBOX_PROVIDER=local.
+ */
+function isLocalExecutionAllowed() {
+    if (IS_PROD) return false;
+    return ALLOW_LOCAL_SANDBOX || PREFERRED_PROVIDER === 'local';
+}
+
+function unavailableSandboxResult(reason) {
+    return {
+        stdout: '',
+        stderr: reason || 'Code execution sandbox is unavailable. Please configure an isolated Piston or Judge0 runner (or use the Browser Sandbox for JS/TS/Web stacks).',
+        exitCode: 1,
+        timeout: false,
+        time: '0.0s',
+        memory: 'N/A',
+        engine: 'Unavailable'
+    };
+}
 
 /**
  * Normalized language mapping for Piston
  */
 const PISTON_LANGUAGE_MAP = {
     javascript: { language: 'javascript', version: '*' },
-    js:         { language: 'javascript', version: '*' },
-    node:       { language: 'javascript', version: '*' },
+    js: { language: 'javascript', version: '*' },
+    node: { language: 'javascript', version: '*' },
     typescript: { language: 'typescript', version: '*' },
-    ts:         { language: 'typescript', version: '*' },
-    python:     { language: 'python', version: '*' },
-    python3:    { language: 'python', version: '*' },
-    py:         { language: 'python', version: '*' },
-    cpp:        { language: 'c++', version: '*' },
-    'c++':      { language: 'c++', version: '*' },
-    c:          { language: 'c', version: '*' },
-    java:       { language: 'java', version: '*' },
-    rust:       { language: 'rust', version: '*' },
-    rs:         { language: 'rust', version: '*' },
-    go:         { language: 'go', version: '*' },
-    golang:     { language: 'go', version: '*' },
-    bash:       { language: 'bash', version: '*' },
-    sh:         { language: 'bash', version: '*' },
-    php:        { language: 'php', version: '*' },
-    ruby:       { language: 'ruby', version: '*' },
-    rb:         { language: 'ruby', version: '*' },
-    csharp:     { language: 'csharp', version: '*' },
-    'c#':       { language: 'csharp', version: '*' },
-    kotlin:     { language: 'kotlin', version: '*' },
-    swift:      { language: 'swift', version: '*' },
-    sql:        { language: 'sqlite3', version: '*' },
-    sqlite:     { language: 'sqlite3', version: '*' },
+    ts: { language: 'typescript', version: '*' },
+    python: { language: 'python', version: '*' },
+    python3: { language: 'python', version: '*' },
+    py: { language: 'python', version: '*' },
+    cpp: { language: 'c++', version: '*' },
+    'c++': { language: 'c++', version: '*' },
+    c: { language: 'c', version: '*' },
+    java: { language: 'java', version: '*' },
+    rust: { language: 'rust', version: '*' },
+    rs: { language: 'rust', version: '*' },
+    go: { language: 'go', version: '*' },
+    golang: { language: 'go', version: '*' },
+    bash: { language: 'bash', version: '*' },
+    sh: { language: 'bash', version: '*' },
+    php: { language: 'php', version: '*' },
+    ruby: { language: 'ruby', version: '*' },
+    rb: { language: 'ruby', version: '*' },
+    csharp: { language: 'csharp', version: '*' },
+    'c#': { language: 'csharp', version: '*' },
+    kotlin: { language: 'kotlin', version: '*' },
+    swift: { language: 'swift', version: '*' },
+    sql: { language: 'sqlite3', version: '*' },
+    sqlite: { language: 'sqlite3', version: '*' },
 };
 
 /**
@@ -56,21 +80,21 @@ const PISTON_LANGUAGE_MAP = {
  */
 const JUDGE0_LANGUAGE_MAP = {
     javascript: 63, // JavaScript (Node.js 12.14.0) or 93 (Node.js 18.15.0)
-    js:         63,
+    js: 63,
     typescript: 74, // TypeScript (3.7.4) or 94
-    ts:         74,
-    python:     71, // Python (3.8.1) or 92 (Python 3.11.2)
-    py:         71,
-    cpp:        54, // C++ (GCC 9.2.0) or 76
-    'c++':      54,
-    c:          50, // C (GCC 9.2.0)
-    java:       62, // Java (OpenJDK 13.0.1) or 91
-    rust:       73, // Rust (1.40.0)
-    go:         60, // Go (1.13.5)
-    bash:       46, // Bash (5.0.0)
-    php:        68, // PHP (7.4.1)
-    ruby:       72, // Ruby (2.7.0)
-    csharp:     51, // C# (Mono 6.6.0.161)
+    ts: 74,
+    python: 71, // Python (3.8.1) or 92 (Python 3.11.2)
+    py: 71,
+    cpp: 54, // C++ (GCC 9.2.0) or 76
+    'c++': 54,
+    c: 50, // C (GCC 9.2.0)
+    java: 62, // Java (OpenJDK 13.0.1) or 91
+    rust: 73, // Rust (1.40.0)
+    go: 60, // Go (1.13.5)
+    bash: 46, // Bash (5.0.0)
+    php: 68, // PHP (7.4.1)
+    ruby: 72, // Ruby (2.7.0)
+    csharp: 51, // C# (Mono 6.6.0.161)
 };
 
 /**
@@ -332,6 +356,10 @@ async function executeCode({ code, language, stdin = '', fileName = '' }) {
         return executeViaJudge0({ code, language: langKey, stdin });
     }
     if (PREFERRED_PROVIDER === 'local') {
+        if (!isLocalExecutionAllowed()) {
+            log('warn', 'Blocked local host code execution attempt (disabled in production).');
+            return unavailableSandboxResult('Local host code execution is disabled in production. Configure an isolated Piston or Judge0 runner.');
+        }
         const localRes = await compileAndRun(code, langKey);
         return {
             ...localRes,
@@ -356,12 +384,21 @@ async function executeCode({ code, language, stdin = '', fileName = '' }) {
         try {
             return await executeViaJudge0({ code, language: langKey, stdin });
         } catch (judge0Err) {
-            log('warn', `Judge0 execution failed, attempting local fallback: ${judge0Err.message}`);
+            log('warn', `Judge0 execution failed, attempting fallback: ${judge0Err.message}`);
         }
     }
 
-    // AUTO Mode: 3. Resilient Local Sandbox Fallback
-    log('info', `Executing code via internal local sandbox runner for "${langKey}"`);
+    // AUTO Mode: 3. Local fallback ONLY when explicitly enabled outside production
+    if (!isLocalExecutionAllowed()) {
+        log('warn', `External sandboxes unavailable for "${langKey}" and local host execution is disabled.`);
+        return unavailableSandboxResult(
+            IS_PROD
+                ? 'External code execution sandbox is currently unavailable. Local host execution is disabled in production for security.'
+                : 'No external sandbox (Piston/Judge0) is running. Set ALLOW_LOCAL_SANDBOX=true for local development or start Piston/Judge0.'
+        );
+    }
+
+    log('info', `Executing code via local development sandbox runner for "${langKey}"`);
     const localRes = await compileAndRun(code, langKey);
     return {
         ...localRes,
@@ -378,17 +415,17 @@ function getFileExtension(lang) {
     switch (lang) {
         case 'javascript': return 'js';
         case 'typescript': return 'ts';
-        case 'python':     return 'py';
-        case 'cpp':        return 'cpp';
-        case 'c':          return 'c';
-        case 'java':       return 'java';
-        case 'rust':       return 'rs';
-        case 'go':         return 'go';
-        case 'bash':       return 'sh';
-        case 'php':        return 'php';
-        case 'ruby':       return 'rb';
-        case 'csharp':     return 'cs';
-        default:           return 'txt';
+        case 'python': return 'py';
+        case 'cpp': return 'cpp';
+        case 'c': return 'c';
+        case 'java': return 'java';
+        case 'rust': return 'rs';
+        case 'go': return 'go';
+        case 'bash': return 'sh';
+        case 'php': return 'php';
+        case 'ruby': return 'rb';
+        case 'csharp': return 'cs';
+        default: return 'txt';
     }
 }
 
@@ -397,6 +434,7 @@ module.exports = {
     executeViaPiston,
     executeViaJudge0,
     checkPistonHealth,
+    isLocalExecutionAllowed,
     PISTON_URL,
     JUDGE0_URL,
     PREFERRED_PROVIDER

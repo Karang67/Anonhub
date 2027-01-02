@@ -70,6 +70,7 @@ const versionRoutes    = require('./routes/versionRoutes');
 const roomDeleteRoutes = require('./routes/roomDeleteRoutes');
 const createFeatureRoutes = require('./routes/featureRoutes');
 const { seedDefaultFeaturesAndRoles } = require('./config/featureRegistry');
+const { ensureProjectFileIndexes } = require('./services/projectFileIndexMigration');
 
 // ─── Socket Handlers ──────────────────────────────────────────────────────────
 
@@ -79,9 +80,6 @@ const { startCleanupScheduler } = require('./services/cleanupScheduler');
 // ─── Run startup checks & connect DB ─────────────────────────────────────────
 
 runStartupChecks();
-connectDB().then(() => {
-    seedDefaultFeaturesAndRoles();
-}).catch(() => {});
 
 // ─── Express App ──────────────────────────────────────────────────────────────
 
@@ -253,28 +251,50 @@ process.on('uncaughtException', (err) => {
 
 // ─── Start Server ─────────────────────────────────────────────────────────────
 
-server.listen(PORT, () => {
-    log('info', `🚀 Trinetra server running on http://localhost:${PORT} [${process.env.NODE_ENV || 'development'}]`);
+// ─── Start Server (strict startup ordering: DB -> Seed -> Index Migration -> Listen, C-03B-4) ──
 
-    // Keep-alive self-ping for Render free tier (auto-uses RENDER_EXTERNAL_URL provided by Render)
-    const keepAliveBase = (process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
-    if (keepAliveBase) {
-        const pingUrl = `${keepAliveBase}/api/health`;
-        const PING_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
-        const timer = setInterval(() => {
-            fetch(pingUrl)
-                .then(res => log('debug', `[KEEP-ALIVE] ${pingUrl} -> ${res.status}`))
-                .catch(err => log('warn', `[KEEP-ALIVE] Ping failed: ${err.message}`));
-        }, PING_INTERVAL_MS);
-        timer.unref?.();
-        log('info', `[KEEP-ALIVE] Enabled — pinging ${pingUrl} every 10 minutes.`);
+async function startServer() {
+    try {
+        await connectDB();
+        await seedDefaultFeaturesAndRoles();
+
+        const indexResult = await ensureProjectFileIndexes();
+        if (!indexResult || !indexResult.ok) {
+            log('error', `[STARTUP] Aborting startup: ProjectFile index migration failed (${indexResult?.code || 'UNKNOWN'}): ${indexResult?.error || 'unknown error'}`);
+            process.exit(1);
+            return;
+        }
+
+        server.listen(PORT, () => {
+            log('info', `🚀 Trinetra server running on http://localhost:${PORT} [${process.env.NODE_ENV || 'development'}]`);
+
+            // Keep-alive self-ping for Render free tier (auto-uses RENDER_EXTERNAL_URL provided by Render)
+            const keepAliveBase = (process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+            if (keepAliveBase) {
+                const pingUrl = `${keepAliveBase}/api/health`;
+                const PING_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+                const timer = setInterval(() => {
+                    fetch(pingUrl)
+                        .then(res => log('debug', `[KEEP-ALIVE] ${pingUrl} -> ${res.status}`))
+                        .catch(err => log('warn', `[KEEP-ALIVE] Ping failed: ${err.message}`));
+                }, PING_INTERVAL_MS);
+                timer.unref?.();
+                log('info', `[KEEP-ALIVE] Enabled — pinging ${pingUrl} every 10 minutes.`);
+            }
+        });
+    } catch (err) {
+        log('error', '[STARTUP] Fatal startup error before listening:', err?.message || err);
+        process.exit(1);
     }
-});
+}
+
+startServer();
 
 // ─── Graceful Shutdown (Phase 5E Reliability) ─────────────────────────────────
 const mongoose = require('mongoose');
 const { flushAllPendingActivities, beginActivityShutdown } = require('./sockets/whiteboardActivity');
 const { clearAllWhiteboardTimers } = require('./sockets/whiteboardSocket');
+const { codingYjsManager } = require('./sockets/coding/yjsDocumentManager');
 const { createGracefulShutdown } = require('./utils/gracefulShutdown');
 
 const handleGracefulShutdown = createGracefulShutdown({
@@ -282,7 +302,11 @@ const handleGracefulShutdown = createGracefulShutdown({
     io,
     mongoose,
     flushActivities: () => flushAllPendingActivities(io),
-    beginShutdown: beginActivityShutdown,
+    flushCodingDocs: () => codingYjsManager.flushAllDirty(5_000),
+    beginShutdown: () => {
+        beginActivityShutdown();
+        codingYjsManager.beginShutdown();
+    },
     onCleanup: clearAllWhiteboardTimers,
     log,
     timeoutMs: 10_000

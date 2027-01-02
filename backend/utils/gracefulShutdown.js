@@ -17,6 +17,7 @@ function createGracefulShutdown({
     io,
     mongoose,
     flushActivities,
+    flushCodingDocs,
     beginShutdown,
     onCleanup,
     log = () => {},
@@ -62,7 +63,20 @@ function createGracefulShutdown({
                 });
             }
 
-            // 3. Flush pending whiteboard activity buffers BEFORE closing MongoDB
+            // 3. Flush pending whiteboard activity buffers & dirty coding Yjs docs BEFORE closing MongoDB
+            if (typeof flushCodingDocs === 'function') {
+                try {
+                    const yjsRes = await flushCodingDocs();
+                    if (yjsRes && yjsRes.failed > 0) {
+                        log('warn', `[SHUTDOWN] Yjs flush partial: flushed=${yjsRes.flushed}, failed=${yjsRes.failed}, timedOut=${yjsRes.timedOut}`);
+                    } else {
+                        log('info', `[SHUTDOWN] Dirty coding Yjs docs flushed (count=${yjsRes?.flushed ?? 0}).`);
+                    }
+                } catch (err) {
+                    exitCode = 1;
+                    log('error', `[SHUTDOWN] Failed flushing coding Yjs docs: ${err?.message || err}`);
+                }
+            }
             if (typeof flushActivities === 'function') {
                 try {
                     await flushActivities();
