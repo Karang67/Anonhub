@@ -117,7 +117,7 @@ export default function WhiteboardToolbar({
   const palette = activeTool === 'highlighter' ? HIGHLIGHTER_COLORS : PRESET_COLORS;
 
   return (
-    <div ref={toolbarWrapRef} className="pointer-events-none fixed right-0 bottom-[max(12px,env(safe-area-inset-bottom,12px))] left-0 z-30 flex flex-col items-center gap-2 px-2 md:absolute md:right-auto md:left-1/2 md:-translate-x-1/2">
+    <div ref={toolbarWrapRef} className="pointer-events-none fixed right-0 bottom-[max(12px,env(safe-area-inset-bottom,12px))] left-0 z-30 flex flex-col items-center gap-2 px-2 md:absolute md:inset-x-0 md:w-full">
       {/* Expandable Popovers */}
       {!readOnly && openMenu === 'shapes' && (
         <div className={`pointer-events-auto grid grid-cols-5 gap-1 rounded-2xl border p-2 shadow-2xl backdrop-blur-xl ${surfaceCls}`}>

@@ -696,6 +696,45 @@ export default function WhiteboardCanvas({
     return null;
   }, []);
 
+  const emitViewportIfActive = useCallback((canvas) => {
+    if (!canvas || isApplyingFollowRef.current || isPresentingRef.current) return;
+    const sock = socketRef.current;
+    if (!sock || !sock.connected || !roomName) return;
+    const now = Date.now();
+    if (now - lastViewportEmitRef.current < 80) return;
+    lastViewportEmitRef.current = now;
+    const t = canvas.viewportTransform;
+    if (!t) return;
+    const z = t[0] || 1;
+    const centerX = (canvas.getWidth() / 2 - t[4]) / z;
+    const centerY = (canvas.getHeight() / 2 - t[5]) / z;
+    sock.emit('whiteboard-viewport', { roomName, centerX, centerY, zoom: z });
+  }, [roomName]);
+
+  const cancelFollow = useCallback(() => {
+    if (followingRef.current) {
+      followingRef.current = null;
+      setFollowingUserId(null);
+    }
+    if (followingPresenterRef.current) {
+      followingPresenterRef.current = false;
+      setFollowingPresenter(false);
+    }
+  }, []);
+
+  const syncViewportState = useCallback((canvas, isManual = false) => {
+    if (!canvas) return;
+    const t = canvas.viewportTransform;
+    if (t) {
+      setZoom(t[0]);
+      setVpt([t[0], t[1], t[2], t[3], t[4], t[5]]);
+    }
+    if (isManual) {
+      cancelFollow();
+      emitViewportIfActive(canvas);
+    }
+  }, [cancelFollow, emitViewportIfActive]);
+
   const focusSearchResult = useCallback((item, idx) => {
     const canvas = fabricRef.current;
     if (!canvas || !item) return;
@@ -798,32 +837,6 @@ export default function WhiteboardCanvas({
     };
   }, [showSearch, searchQuery, searchTypeFilter, clearSearchHighlight]);
 
-  const emitViewportIfActive = useCallback((canvas) => {
-    if (!canvas || isApplyingFollowRef.current || isPresentingRef.current) return;
-    const sock = socketRef.current;
-    if (!sock || !sock.connected || !roomName) return;
-    const now = Date.now();
-    if (now - lastViewportEmitRef.current < 80) return;
-    lastViewportEmitRef.current = now;
-    const t = canvas.viewportTransform;
-    if (!t) return;
-    const z = t[0] || 1;
-    const centerX = (canvas.getWidth() / 2 - t[4]) / z;
-    const centerY = (canvas.getHeight() / 2 - t[5]) / z;
-    sock.emit('whiteboard-viewport', { roomName, centerX, centerY, zoom: z });
-  }, [roomName]);
-
-  const cancelFollow = useCallback(() => {
-    if (followingRef.current) {
-      followingRef.current = null;
-      setFollowingUserId(null);
-    }
-    if (followingPresenterRef.current) {
-      followingPresenterRef.current = false;
-      setFollowingPresenter(false);
-    }
-  }, []);
-
   const refreshFramesList = useCallback((canvas) => {
     if (!canvas) return;
     const list = canvas.getObjects()
@@ -849,19 +862,6 @@ export default function WhiteboardCanvas({
     setStrokeColor(color);
     setRecentColors((prev) => [color, ...prev.filter((c) => c !== color)].slice(0, 6));
   }, []);
-
-  const syncViewportState = useCallback((canvas, isManual = false) => {
-    if (!canvas) return;
-    const t = canvas.viewportTransform;
-    if (t) {
-      setZoom(t[0]);
-      setVpt([t[0], t[1], t[2], t[3], t[4], t[5]]);
-    }
-    if (isManual) {
-      cancelFollow();
-      emitViewportIfActive(canvas);
-    }
-  }, [cancelFollow, emitViewportIfActive]);
 
   const refreshMinimap = useCallback((canvas) => {
     if (!canvas || !showMinimapRef.current) return;
