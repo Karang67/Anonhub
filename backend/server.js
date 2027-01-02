@@ -270,3 +270,23 @@ server.listen(PORT, () => {
         log('info', `[KEEP-ALIVE] Enabled — pinging ${pingUrl} every 10 minutes.`);
     }
 });
+
+// ─── Graceful Shutdown (Phase 5E Reliability) ─────────────────────────────────
+const mongoose = require('mongoose');
+const { flushAllPendingActivities, beginActivityShutdown } = require('./sockets/whiteboardActivity');
+const { clearAllWhiteboardTimers } = require('./sockets/whiteboardSocket');
+const { createGracefulShutdown } = require('./utils/gracefulShutdown');
+
+const handleGracefulShutdown = createGracefulShutdown({
+    server,
+    io,
+    mongoose,
+    flushActivities: () => flushAllPendingActivities(io),
+    beginShutdown: beginActivityShutdown,
+    onCleanup: clearAllWhiteboardTimers,
+    log,
+    timeoutMs: 10_000
+});
+
+process.on('SIGINT', () => handleGracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => handleGracefulShutdown('SIGTERM'));
