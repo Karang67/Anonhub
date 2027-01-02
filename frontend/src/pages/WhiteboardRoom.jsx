@@ -7,12 +7,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Palette, Users, Share2, Copy, Check, Plus, Download,
-  Trash2, X, Pencil, ArrowRightLeft, LogOut, Grid
+  Trash2, X, Pencil, ArrowRightLeft, LogOut
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { initSocket, getCookie, setCookie } from '../services/socket';
 import { useFeatureAccess } from '../context/FeatureAccessContext';
 import WhiteboardCanvas from '../components/whiteboard/WhiteboardCanvas';
+import { CUSTOM_PROPS } from '../components/whiteboard/whiteboardHelpers';
 
 function generateRoomId() {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -45,13 +46,12 @@ export default function WhiteboardRoom() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState('');
   const [socketReady, setSocketReady] = useState(false);
-  const [isGridMode, setIsGridMode] = useState(false);
   const editorInstanceRef = useRef(null);
 
   const handleExportJson = () => {
     if (!editorInstanceRef.current) return;
     try {
-      const snapshot = editorInstanceRef.current.toJSON(['_wbId']);
+      const snapshot = editorInstanceRef.current.toJSON(CUSTOM_PROPS);
       const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -61,15 +61,6 @@ export default function WhiteboardRoom() {
       URL.revokeObjectURL(url);
     } catch (e) {
       console.error('Export error:', e);
-    }
-  };
-
-  const handleToggleGrid = () => {
-    const next = !isGridMode;
-    setIsGridMode(next);
-    if (editorInstanceRef.current) {
-      const wrapper = editorInstanceRef.current.getElement?.()?.closest('.whiteboard-canvas-container');
-      if (wrapper) wrapper.classList.toggle('bg-[radial-gradient(circle,rgba(148,163,184,0.3)_1px,transparent_1px)]', next);
     }
   };
 
@@ -84,6 +75,7 @@ export default function WhiteboardRoom() {
       canvas.backgroundColor = dark ? '#0f172a' : '#ffffff';
       canvas.requestRenderAll();
     }
+    try { localStorage.removeItem(`wb_fabric_${roomName}`); } catch (_) {}
     socketRef.current?.emit('whiteboard-clear', { roomName });
   };
 
@@ -209,7 +201,9 @@ export default function WhiteboardRoom() {
                   style={{ borderColor: p.color || '#2563EB' }}
                   className="inline-flex items-center gap-1.5 rounded-full border bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-slate-200"
                 >
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color || '#2563EB' }} />
+                  <span className="relative h-2 w-2 rounded-full" style={{ backgroundColor: p.color || '#2563EB' }}>
+                    {p.status === 'idle' && <span className="absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full bg-amber-400" />}
+                  </span>
                   <span>{p.username} {p.isSelf ? '(You)' : ''}</span>
                 </div>
               ))}
@@ -225,10 +219,6 @@ export default function WhiteboardRoom() {
           <button type="button" onClick={handleSwitchRoom} title="Switch Room" className={btnBase}>
             <ArrowRightLeft size={13} />
             <span className="hidden md:inline">Switch</span>
-          </button>
-          <button type="button" onClick={handleToggleGrid} title={isGridMode ? 'Hide Grid' : 'Show Grid'} className={btnBase}>
-            <Grid size={13} />
-            <span className="hidden md:inline">{isGridMode ? 'Grid On' : 'Grid'}</span>
           </button>
           {isFeatureVisible('whiteboard.export') && (
             <button type="button" onClick={handleExportJson} title="Export JSON" className={btnBase}>
